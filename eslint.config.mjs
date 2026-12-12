@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'packages/api-client/src/generated/**',
+      'packages/workflow-schema/src/generated/**',
       'services/**',
       'infrastructure/**',
       'tests/load/**',
@@ -49,7 +50,14 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['scripts/**/*.mjs', '**/*.config.{js,mjs,ts}'],
+    // Command-line scripts and examples report progress on stdout.
+    files: [
+      'scripts/**/*.mjs',
+      '**/scripts/**/*.mjs',
+      'docs/**/*.mjs',
+      'tests/resilience/**/*.mjs',
+      '**/*.config.{js,mjs,ts}',
+    ],
     rules: { 'no-console': 'off' },
   },
   prettier,

@@ -31,7 +31,11 @@ export const PERMISSIONS = {
 export type Permission = keyof typeof PERMISSIONS;
 
 export function hasPermission(role: Role | null | undefined, permission: Permission): boolean {
-  return role != null && (PERMISSIONS[permission] as readonly Role[]).includes(role);
+  return (
+    role !== null &&
+    role !== undefined &&
+    (PERMISSIONS[permission] as readonly Role[]).includes(role)
+  );
 }
 
 /** Roles an actor may grant. Owners grant everything but `owner` (that is a transfer). */

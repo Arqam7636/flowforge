@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { Api, edge, FIXTURES, node, registerViaUi } from '../support/helpers';
 
 /**
@@ -16,7 +16,7 @@ test.describe('execution semantics in the UI', () => {
     api.workspaceId = workspaceId;
   });
 
-  const nodeCard = (page: import('@playwright/test').Page, id: string) =>
+  const nodeCard = (page: Page, id: string) =>
     page.getByRole('application', { name: 'Execution graph' }).getByTestId(`node-${id}`);
 
   test('conditional branch skips the unselected path and merge does not deadlock', async ({
