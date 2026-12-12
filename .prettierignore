@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+dist
+coverage
+playwright-report
+test-results
+packages/api-client/src/generated
+docs/api/openapi.json
+services/engine
+database
+infrastructure/grafana/dashboards

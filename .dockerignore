@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/playwright-report
+**/test-results
+.git
+.env
+.env.*
+!.env.example
+docs
+tests/load/results
+services/engine/bin

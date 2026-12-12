@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "nodes": [
+    { "type": "manual_trigger", "typeVersion": 1, "category": "trigger", "label": "Manual Trigger", "description": "Start the workflow from the UI or API with a JSON input.", "sourceHandles": ["out"], "targetHandles": [], "supportsRetry": false, "supportsTimeout": false, "executor": "orchestrator" },
+    { "type": "webhook_trigger", "typeVersion": 1, "category": "trigger", "label": "Webhook Trigger", "description": "Start the workflow from a signed HTTP request.", "sourceHandles": ["out"], "targetHandles": [], "supportsRetry": false, "supportsTimeout": false, "executor": "orchestrator" },
+    { "type": "schedule_trigger", "typeVersion": 1, "category": "trigger", "label": "Schedule Trigger", "description": "Start the workflow on a cron schedule in a timezone.", "sourceHandles": ["out"], "targetHandles": [], "supportsRetry": false, "supportsTimeout": false, "executor": "orchestrator" },
+    { "type": "http_request", "typeVersion": 1, "category": "action", "label": "HTTP Request", "description": "Call an HTTP API through the outbound request policy.", "sourceHandles": ["out"], "targetHandles": ["in"], "supportsRetry": true, "supportsTimeout": true, "defaultTimeoutMs": 30000, "maxTimeoutMs": 300000, "executor": "worker" },
+    { "type": "condition", "typeVersion": 1, "category": "logic", "label": "Condition", "description": "Route to the true or false branch using structured comparisons.", "sourceHandles": ["true", "false"], "targetHandles": ["in"], "supportsRetry": false, "supportsTimeout": false, "executor": "worker" },
+    { "type": "transform", "typeVersion": 1, "category": "data", "label": "Transform", "description": "Build a JSON value with declarative mappings.", "sourceHandles": ["out"], "targetHandles": ["in"], "supportsRetry": false, "supportsTimeout": false, "executor": "worker" },
+    { "type": "delay", "typeVersion": 1, "category": "flow", "label": "Delay", "description": "Durably pause this path for a fixed duration.", "sourceHandles": ["out"], "targetHandles": ["in"], "supportsRetry": false, "supportsTimeout": false, "executor": "orchestrator" },
+    { "type": "merge", "typeVersion": 1, "category": "flow", "label": "Merge", "description": "Wait for all incoming branches and combine their outputs.", "sourceHandles": ["out"], "targetHandles": ["in"], "multipleInputs": true, "supportsRetry": false, "supportsTimeout": false, "executor": "worker" },
+    { "type": "log", "typeVersion": 1, "category": "utility", "label": "Log", "description": "Record a bounded, redacted diagnostic message.", "sourceHandles": ["out"], "targetHandles": ["in"], "supportsRetry": false, "supportsTimeout": false, "executor": "worker" },
+    { "type": "email_notification", "typeVersion": 1, "category": "action", "label": "Email Notification", "description": "Send a plain-text email through SMTP.", "sourceHandles": ["out"], "targetHandles": ["in"], "supportsRetry": true, "supportsTimeout": true, "defaultTimeoutMs": 30000, "maxTimeoutMs": 120000, "executor": "worker" }
+  ]
+}

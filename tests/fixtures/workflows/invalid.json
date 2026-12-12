@@ -1,0 +1,1736 @@
+[
+  {
+    "description": "wrong schema version",
+    "definition": {
+      "schemaVersion": 2,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "SCHEMA_VIOLATION"
+    ]
+  },
+  {
+    "description": "unknown top-level property",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ],
+      "name": "x"
+    },
+    "expectedErrors": [
+      "SCHEMA_VIOLATION"
+    ]
+  },
+  {
+    "description": "node id with uppercase",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "Log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "SCHEMA_VIOLATION"
+    ]
+  },
+  {
+    "description": "missing nodes array",
+    "definition": {
+      "schemaVersion": 1,
+      "edges": []
+    },
+    "expectedErrors": [
+      "SCHEMA_VIOLATION"
+    ]
+  },
+  {
+    "description": "no trigger",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": []
+    },
+    "expectedErrors": [
+      "MISSING_TRIGGER"
+    ]
+  },
+  {
+    "description": "empty workflow",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [],
+      "edges": []
+    },
+    "expectedErrors": [
+      "MISSING_TRIGGER"
+    ]
+  },
+  {
+    "description": "two triggers",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "hook",
+          "type": "webhook_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "MULTIPLE_TRIGGERS"
+    ]
+  },
+  {
+    "description": "duplicate node id",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "DUPLICATE_NODE_ID"
+    ]
+  },
+  {
+    "description": "duplicate edge id",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "j",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "trigger",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "a",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "a",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "DUPLICATE_EDGE_ID"
+    ]
+  },
+  {
+    "description": "duplicate edge",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "j",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "trigger",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "a",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e4",
+          "source": "a",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "DUPLICATE_EDGE"
+    ]
+  },
+  {
+    "description": "unknown node type",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "run_javascript",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "UNKNOWN_NODE_TYPE"
+    ]
+  },
+  {
+    "description": "unsupported node version",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 2,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "UNSUPPORTED_NODE_VERSION"
+    ]
+  },
+  {
+    "description": "missing required config",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  },
+  {
+    "description": "invalid http method",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "h",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "TRACE",
+            "url": "http://x"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "h",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  },
+  {
+    "description": "unknown config property",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello",
+            "script": "process.exit()"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  },
+  {
+    "description": "edge to unknown node",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "log",
+          "target": "ghost",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "EDGE_UNKNOWN_NODE"
+    ]
+  },
+  {
+    "description": "invalid source handle",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "true",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_SOURCE_HANDLE"
+    ]
+  },
+  {
+    "description": "invalid target handle",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "other"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_TARGET_HANDLE"
+    ]
+  },
+  {
+    "description": "self loop",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "a",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "SELF_LOOP"
+    ]
+  },
+  {
+    "description": "cycle",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "j",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "b",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "j",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "a",
+          "target": "b",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e4",
+          "source": "b",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "CYCLE"
+    ]
+  },
+  {
+    "description": "edge into trigger",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "a",
+          "target": "trigger",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "TRIGGER_HAS_INCOMING"
+    ]
+  },
+  {
+    "description": "unreachable node",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "orphan",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "UNREACHABLE_NODE"
+    ]
+  },
+  {
+    "description": "non-merge node with two inputs",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "b",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "c",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "trigger",
+          "target": "b",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "a",
+          "target": "c",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e4",
+          "source": "b",
+          "target": "c",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "MULTIPLE_INCOMING"
+    ]
+  },
+  {
+    "description": "merge with one input",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "j",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "j",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "MERGE_TOO_FEW_INPUTS"
+    ]
+  },
+  {
+    "description": "reference to non-ancestor",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $nodes.b.output }}"
+          }
+        },
+        {
+          "id": "b",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "trigger",
+          "target": "b",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "REFERENCE_NOT_ANCESTOR"
+    ]
+  },
+  {
+    "description": "reference to unknown node",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $nodes.ghost.output }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_REFERENCE"
+    ]
+  },
+  {
+    "description": "reference to itself",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $nodes.a.output }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "REFERENCE_NOT_ANCESTOR"
+    ]
+  },
+  {
+    "description": "unterminated template",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello {{ $trigger.body.x"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "invalid reference root",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $env.SECRET }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "javascript in template",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ process.exit(1) }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "unknown operation",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "t",
+          "type": "transform",
+          "typeVersion": 1,
+          "config": {
+            "output": {
+              "$eval": "1+1"
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "t",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "invalid default literal",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $trigger.body.x ?? undefined }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "expression too deep",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "t",
+          "type": "transform",
+          "typeVersion": 1,
+          "config": {
+            "output": {
+              "a": {
+                "a": {
+                  "a": {
+                    "a": {
+                      "a": {
+                        "a": {
+                          "a": {
+                            "a": {
+                              "a": {
+                                "a": {
+                                  "a": {
+                                    "a": {
+                                      "a": {
+                                        "a": {
+                                          "a": {
+                                            "a": {
+                                              "a": {
+                                                "a": {
+                                                  "a": {
+                                                    "a": 1
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "t",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_EXPRESSION"
+    ]
+  },
+  {
+    "description": "retry policy on node without retry support",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          },
+          "retryPolicy": {
+            "maxAttempts": 3
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_RETRY_POLICY"
+    ]
+  },
+  {
+    "description": "retry initial delay above max",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "h",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/customers/42"
+          },
+          "retryPolicy": {
+            "maxAttempts": 3,
+            "initialDelayMs": 5000,
+            "maxDelayMs": 1000
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "h",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_RETRY_POLICY"
+    ]
+  },
+  {
+    "description": "timeout on node without timeout support",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          },
+          "timeoutMs": 5000
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_TIMEOUT"
+    ]
+  },
+  {
+    "description": "http timeout above node maximum",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "h",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/customers/42"
+          },
+          "timeoutMs": 600000
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "h",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_TIMEOUT"
+    ]
+  },
+  {
+    "description": "delay longer than workflow timeout",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "w",
+          "type": "delay",
+          "typeVersion": 1,
+          "config": {
+            "durationMs": 120000
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "w",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ],
+      "settings": {
+        "timeoutMs": 60000
+      }
+    },
+    "expectedErrors": [
+      "INVALID_TIMEOUT"
+    ]
+  },
+  {
+    "description": "invalid cron (6 fields)",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "schedule_trigger",
+          "typeVersion": 1,
+          "config": {
+            "cron": "0 0 * * * *",
+            "timezone": "UTC"
+          }
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_CRON"
+    ]
+  },
+  {
+    "description": "invalid cron (out of range)",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "schedule_trigger",
+          "typeVersion": 1,
+          "config": {
+            "cron": "61 * * * *",
+            "timezone": "UTC"
+          }
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_CRON"
+    ]
+  },
+  {
+    "description": "invalid cron (macro)",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "schedule_trigger",
+          "typeVersion": 1,
+          "config": {
+            "cron": "@every 1h",
+            "timezone": "UTC"
+          }
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_CRON"
+    ]
+  },
+  {
+    "description": "invalid timezone",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "schedule_trigger",
+          "typeVersion": 1,
+          "config": {
+            "cron": "0 9 * * *",
+            "timezone": "Mars/Olympus_Mons"
+          }
+        },
+        {
+          "id": "a",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_TIMEZONE"
+    ]
+  },
+  {
+    "description": "GET with body",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "h",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://x",
+            "body": {
+              "a": 1
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "h",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  },
+  {
+    "description": "credential placement without credential",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "h",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://x",
+            "credentialPlacement": {
+              "in": "header",
+              "name": "X-Key"
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "h",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  },
+  {
+    "description": "exists comparison with right operand",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "c",
+          "type": "condition",
+          "typeVersion": 1,
+          "config": {
+            "condition": {
+              "left": "{{ $trigger.body.x }}",
+              "op": "exists",
+              "right": 1
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "c",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    },
+    "expectedErrors": [
+      "INVALID_NODE_CONFIG"
+    ]
+  }
+]

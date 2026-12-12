@@ -1,0 +1,26 @@
+{
+  "name": "@flowforge/api-client",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Type-safe FlowForge API client generated from docs/api/openapi.json",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "generate": "openapi-typescript ../../docs/api/openapi.json -o src/generated/schema.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
+  }
+}

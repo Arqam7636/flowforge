@@ -1,0 +1,51 @@
+{
+  "key": {
+    "id": "test",
+    "base64": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+  },
+  "cases": [
+    {
+      "kind": "credential",
+      "aad": "flowforge.credential.v1|0193e5d4-0000-7000-8000-000000000001|0193e5d4-0000-7000-8000-0000000000c1|http_bearer|1",
+      "plaintext": {
+        "token": "test-token-123"
+      },
+      "nonce": "000102030405060708090a0b",
+      "plaintextUtf8": "{\"token\":\"test-token-123\"}",
+      "ciphertextBase64": "Y6OdH3Zst2tNkJH5kSxBjo5X0+A1U0UCNLNiLB+prhXe98vQYwBiM2Ws"
+    },
+    {
+      "kind": "credential",
+      "aad": "flowforge.credential.v1|0193e5d4-0000-7000-8000-000000000001|0193e5d4-0000-7000-8000-0000000000c2|http_basic|3",
+      "plaintext": {
+        "username": "ada",
+        "password": "p@ss wörd"
+      },
+      "nonce": "0f0e0d0c0b0a090807060504",
+      "plaintextUtf8": "{\"username\":\"ada\",\"password\":\"p@ss wörd\"}",
+      "ciphertextBase64": "aOjauvUEeik5wG+LaAduSV5VuGsksrJDkGfKLTWjhK3klje8GUU9BpeXfeZ+575+OOIsg2MJpmSm9w=="
+    },
+    {
+      "kind": "webhook-secret",
+      "aad": "flowforge.webhook-secret.v1|0193e5d4-0000-7000-8000-000000000001|0193e5d4-0000-7000-8000-0000000000e1|1",
+      "plaintext": "whsec_dGVzdC1vbmx5LXdlYmhvb2stc2VjcmV0LTMyYnl0ZXM",
+      "nonce": "aaaaaaaaaaaaaaaaaaaaaaaa",
+      "plaintextUtf8": "whsec_dGVzdC1vbmx5LXdlYmhvb2stc2VjcmV0LTMyYnl0ZXM",
+      "ciphertextBase64": "ka8i3a3+0vJ/RNZiQ9jF8h6ruV8T2F989ITl0SCDLH7BG9HT10CXEm0OZGfe5aWfk1gzOQZ9mT64JZweH4uIPJ8="
+    }
+  ],
+  "webhookSignatures": [
+    {
+      "secret": "whsec_test",
+      "timestamp": 1765500000,
+      "body": "{\"type\":\"order\",\"id\":7}",
+      "signature": "68ffc8b373d2f27ce0805bddd375f3b3e296c1e6c9efaa7a61d85e799adcbccc"
+    },
+    {
+      "secret": "whsec_test",
+      "timestamp": 1765500000,
+      "body": "",
+      "signature": "46e903faf15db8a4728e92995de3430a9403b9b0765198d0ba449f14efb7222b"
+    }
+  ]
+}

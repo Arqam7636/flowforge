@@ -1,0 +1,29 @@
+{
+  "name": "@flowforge/contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zod schemas for the FlowForge REST API and the OpenAPI 3.1 generator",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "generate": "tsc -p tsconfig.build.json && node dist/openapi/write.js ../../docs/api/openapi.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@flowforge/workflow-schema": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vitest": "5.1.2"
+  }
+}

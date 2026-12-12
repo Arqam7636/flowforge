@@ -1,0 +1,31 @@
+{
+  "name": "@flowforge/workflow-schema",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Versioned workflow definition contract: JSON Schemas, node registry, expression parser and validator",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./schema/*": "./schema/*"
+  },
+  "files": ["dist", "schema"],
+  "scripts": {
+    "generate": "node scripts/compile-schemas.mjs",
+    "build": "node scripts/compile-schemas.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "vitest": "5.1.2"
+  }
+}

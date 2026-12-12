@@ -1,0 +1,644 @@
+[
+  {
+    "description": "minimal trigger only",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": []
+    }
+  },
+  {
+    "description": "sequential manual -> log",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "http with retry, timeout and references",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "fetch",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/customers/{{ $trigger.body.customerId }}"
+          },
+          "retryPolicy": {
+            "maxAttempts": 3,
+            "initialDelayMs": 500,
+            "maxDelayMs": 5000,
+            "backoffMultiplier": 2,
+            "jitter": "full"
+          },
+          "timeoutMs": 10000
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "email={{ $nodes.fetch.output.body.email ?? \"unknown\" }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "fetch",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "fetch",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ],
+      "settings": {
+        "timeoutMs": 60000,
+        "variables": {
+          "environment": "dev"
+        }
+      }
+    }
+  },
+  {
+    "description": "condition with both branches merging",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "check",
+          "type": "condition",
+          "typeVersion": 1,
+          "config": {
+            "condition": {
+              "left": "{{ $trigger.body.amount }}",
+              "op": "gt",
+              "right": 100
+            }
+          }
+        },
+        {
+          "id": "big",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "small",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        },
+        {
+          "id": "join",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "shape",
+          "type": "transform",
+          "typeVersion": 1,
+          "config": {
+            "output": {
+              "merged": "{{ $nodes.join.output.branches }}",
+              "upper": {
+                "$upper": "{{ $trigger.body.name ?? \"x\" }}"
+              }
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "check",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "check",
+          "target": "big",
+          "sourceHandle": "true",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "check",
+          "target": "small",
+          "sourceHandle": "false",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e4",
+          "source": "big",
+          "target": "join",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e5",
+          "source": "small",
+          "target": "join",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e6",
+          "source": "join",
+          "target": "shape",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "parallel fan-out and merge",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "a",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/a"
+          }
+        },
+        {
+          "id": "b",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/b"
+          }
+        },
+        {
+          "id": "c",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/c"
+          }
+        },
+        {
+          "id": "join",
+          "type": "merge",
+          "typeVersion": 1,
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "a",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "trigger",
+          "target": "b",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e3",
+          "source": "trigger",
+          "target": "c",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e4",
+          "source": "a",
+          "target": "join",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e5",
+          "source": "b",
+          "target": "join",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e6",
+          "source": "c",
+          "target": "join",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ],
+      "settings": {
+        "maxParallelNodes": 3
+      }
+    }
+  },
+  {
+    "description": "schedule trigger with timezone",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "schedule_trigger",
+          "typeVersion": 1,
+          "config": {
+            "cron": "*/15 9-17 * * 1-5",
+            "timezone": "Europe/Berlin",
+            "missedRunPolicy": "skip"
+          }
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "webhook trigger with condition, only true branch connected",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "webhook_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "check",
+          "type": "condition",
+          "typeVersion": 1,
+          "config": {
+            "condition": {
+              "all": [
+                {
+                  "left": "{{ $trigger.body.type }}",
+                  "op": "eq",
+                  "right": "order"
+                },
+                {
+                  "not": {
+                    "left": "{{ $trigger.body.test ?? false }}",
+                    "op": "eq",
+                    "right": true
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "order {{ $trigger.body.id }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "hook",
+          "target": "check",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "check",
+          "target": "log",
+          "sourceHandle": "true",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "delay then log",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "wait",
+          "type": "delay",
+          "typeVersion": 1,
+          "config": {
+            "durationMs": 5000
+          }
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "hello"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "wait",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "wait",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "email notification",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "mail",
+          "type": "email_notification",
+          "typeVersion": 1,
+          "config": {
+            "to": [
+              "{{ $trigger.body.email }}"
+            ],
+            "subject": "Hello",
+            "text": "Hi {{ $trigger.body.name ?? \"there\" }}"
+          },
+          "retryPolicy": {
+            "maxAttempts": 2
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "mail",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "transform with operations and literal",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "t",
+          "type": "transform",
+          "typeVersion": 1,
+          "config": {
+            "output": {
+              "total": {
+                "$round": [
+                  {
+                    "$mul": [
+                      "{{ $trigger.body.price }}",
+                      1.2
+                    ]
+                  },
+                  2
+                ]
+              },
+              "name": {
+                "$trim": {
+                  "$concat": [
+                    "{{ $trigger.body.first ?? \"\" }}",
+                    " ",
+                    "{{ $trigger.body.last ?? \"\" }}"
+                  ]
+                }
+              },
+              "raw": {
+                "$literal": {
+                  "$not": "evaluated",
+                  "tpl": "{{ kept }}"
+                }
+              },
+              "first": {
+                "$coalesce": [
+                  "{{ $trigger.body.nick }}",
+                  "anonymous"
+                ]
+              },
+              "count": {
+                "$length": "{{ $trigger.body.items ?? [] }}"
+              }
+            }
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "t",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "references through bracket segments",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "list",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "GET",
+            "url": "http://fixtures:8085/customers/42"
+          }
+        },
+        {
+          "id": "log",
+          "type": "log",
+          "typeVersion": 1,
+          "config": {
+            "message": "{{ $nodes.list.output.body.items[0][\"display-name\"] ?? \"none\" }}"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "list",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        },
+        {
+          "id": "e2",
+          "source": "list",
+          "target": "log",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  },
+  {
+    "description": "http api key credential placement",
+    "definition": {
+      "schemaVersion": 1,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "manual_trigger",
+          "typeVersion": 1,
+          "config": {}
+        },
+        {
+          "id": "call",
+          "type": "http_request",
+          "typeVersion": 1,
+          "config": {
+            "method": "POST",
+            "url": "https://api.example.com/v1/items",
+            "body": {
+              "id": "{{ $trigger.body.id }}"
+            },
+            "credentialId": "0193e5d4-8b1a-7c2e-9f00-0123456789ab",
+            "credentialPlacement": {
+              "in": "header",
+              "name": "X-Api-Key"
+            },
+            "idempotent": false,
+            "sendIdempotencyKey": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "source": "trigger",
+          "target": "call",
+          "sourceHandle": "out",
+          "targetHandle": "in"
+        }
+      ]
+    }
+  }
+]

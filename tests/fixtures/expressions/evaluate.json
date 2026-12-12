@@ -1,0 +1,41 @@
+{
+  "context": {
+    "trigger": { "body": { "id": 42, "name": "Ada", "price": 10, "tags": ["a", "b"], "nested": { "ok": true }, "nothing": null, "items": [{ "display-name": "First" }] } },
+    "nodes": { "fetch": { "output": { "status": 200, "body": { "email": "ada@example.com", "count": 3 } } } },
+    "vars": { "environment": "dev", "rate": 1.5 }
+  },
+  "cases": [
+    { "description": "typed whole-string reference keeps number", "expression": "{{ $trigger.body.id }}", "expected": 42 },
+    { "description": "typed reference keeps object", "expression": " {{ $trigger.body.nested }} ", "expected": { "ok": true } },
+    { "description": "interpolation", "expression": "id={{ $trigger.body.id }} env={{ $vars.environment }}", "expected": "id=42 env=dev" },
+    { "description": "interpolate array as JSON", "expression": "tags={{ $trigger.body.tags }}", "expected": "tags=[\"a\",\"b\"]" },
+    { "description": "interpolate null as empty", "expression": "n=[{{ $trigger.body.nothing }}]", "expected": "n=[]" },
+    { "description": "default for missing", "expression": "{{ $trigger.body.missing ?? \"x\" }}", "expected": "x" },
+    { "description": "null is present, default not used", "expression": "{{ $trigger.body.nothing ?? \"x\" }}", "expected": null },
+    { "description": "bracket segments", "expression": "{{ $trigger.body.items[0][\"display-name\"] }}", "expected": "First" },
+    { "description": "index out of range uses default", "expression": "{{ $trigger.body.items[5] ?? 0 }}", "expected": 0 },
+    { "description": "node output reference", "expression": "{{ $nodes.fetch.output.body.email }}", "expected": "ada@example.com" },
+    { "description": "missing without default", "expression": "{{ $trigger.body.missing }}", "expectedError": "missing-value" },
+    { "description": "traversal through scalar is missing", "expression": "{{ $trigger.body.id.x }}", "expectedError": "missing-value" },
+    { "description": "object construction", "expression": { "a": "{{ $trigger.body.id }}", "b": ["{{ $vars.environment }}", 1] }, "expected": { "a": 42, "b": ["dev", 1] } },
+    { "description": "upper", "expression": { "$upper": "{{ $trigger.body.name }}" }, "expected": "ADA" },
+    { "description": "lower of non-string errors", "expression": { "$lower": "{{ $trigger.body.id }}" }, "expectedError": "invalid-argument" },
+    { "description": "trim", "expression": { "$trim": "  x  " }, "expected": "x" },
+    { "description": "concat", "expression": { "$concat": ["{{ $trigger.body.name }}", "-", "{{ $trigger.body.id }}"] }, "expected": "Ada-42" },
+    { "description": "length string code points", "expression": { "$length": "héllo" }, "expected": 5 },
+    { "description": "length array", "expression": { "$length": "{{ $trigger.body.tags }}" }, "expected": 2 },
+    { "description": "arithmetic", "expression": { "$round": [{ "$mul": ["{{ $trigger.body.price }}", "{{ $vars.rate }}"] }, 2] }, "expected": 15 },
+    { "description": "add", "expression": { "$add": [1, 2.5] }, "expected": 3.5 },
+    { "description": "sub", "expression": { "$sub": [10, 4] }, "expected": 6 },
+    { "description": "div", "expression": { "$div": [7, 2] }, "expected": 3.5 },
+    { "description": "div by zero", "expression": { "$div": [1, 0] }, "expectedError": "invalid-argument" },
+    { "description": "add non-number", "expression": { "$add": ["1", 2] }, "expectedError": "invalid-argument" },
+    { "description": "round half away from zero", "expression": { "$round": [-2.5, 0] }, "expected": -3 },
+    { "description": "toNumber from string", "expression": { "$toNumber": "12.5" }, "expected": 12.5 },
+    { "description": "toNumber invalid", "expression": { "$toNumber": "abc" }, "expectedError": "invalid-argument" },
+    { "description": "toString of object", "expression": { "$toString": "{{ $trigger.body.nested }}" }, "expected": "{\"ok\":true}" },
+    { "description": "coalesce skips missing and null", "expression": { "$coalesce": ["{{ $trigger.body.missing }}", "{{ $trigger.body.nothing }}", "{{ $trigger.body.name }}"] }, "expected": "Ada" },
+    { "description": "literal is not evaluated", "expression": { "$literal": { "$upper": "{{ x }}" } }, "expected": { "$upper": "{{ x }}" } },
+    { "description": "unknown operation", "expression": { "$eval": "1" }, "expectedError": "invalid-expression" }
+  ]
+}

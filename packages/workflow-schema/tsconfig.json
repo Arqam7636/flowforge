@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test", "schema/*.json", "schema/nodes/*.json"]
+}

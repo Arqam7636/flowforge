@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/log.v1.schema.json",
+  "title": "Log v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["message"],
+  "properties": {
+    "level": { "enum": ["debug", "info", "warn", "error"] },
+    "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "fields": { "type": "object", "maxProperties": 30 }
+  }
+}

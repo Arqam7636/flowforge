@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/merge.v1.schema.json",
+  "title": "Merge v1",
+  "description": "All-resolved join: waits until every incoming edge is resolved, then runs if at least one is active. Output branches are ordered by source node id.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

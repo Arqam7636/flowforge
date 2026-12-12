@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/e2e
+
+onlyBuiltDependencies:
+  - argon2
+  - '@swc/core'
+  - esbuild

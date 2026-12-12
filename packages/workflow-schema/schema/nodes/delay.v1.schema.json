@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/delay.v1.schema.json",
+  "title": "Delay v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["durationMs"],
+  "properties": {
+    "durationMs": { "type": "integer", "minimum": 1000, "maximum": 604800000 }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/transform.v1.schema.json",
+  "title": "Transform v1",
+  "description": "`output` is a declarative value expression (templates, references and $-operations). It is never executed as code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["output"],
+  "properties": {
+    "output": {}
+  }
+}

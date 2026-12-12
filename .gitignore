@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+services/engine/bin/
+
+# Test artifacts
+playwright-report/
+test-results/
+tests/e2e/.auth/
+tests/load/results/*.json
+!tests/load/results/.gitkeep
+*.coverprofile
+coverage.out
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Editors / OS
+.DS_Store
+.idea/
+*.swp
+
+# Local tooling caches
+.turbo/
+.eslintcache
+.cache/
+tmp/

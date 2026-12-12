@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/workflow.schema.json",
+  "title": "FlowForge workflow definition (schema version 1)",
+  "description": "Executable workflow semantics only. Editor presentation (positions, viewport) is stored separately and never affects execution. Node `config` objects are validated against the per-node-type schemas in ./nodes after the node type and version are resolved.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "nodes", "edges"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "nodes": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/edge" }
+    },
+    "settings": { "$ref": "#/$defs/settings" }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "typeVersion", "config"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "type": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        "typeVersion": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "config": { "type": "object" },
+        "retryPolicy": { "$ref": "#/$defs/retryPolicy" },
+        "timeoutMs": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "target", "sourceHandle", "targetHandle"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "source": { "$ref": "#/$defs/identifier" },
+        "target": { "$ref": "#/$defs/identifier" },
+        "sourceHandle": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+        "targetHandle": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" }
+      }
+    },
+    "retryPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxAttempts"],
+      "properties": {
+        "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "initialDelayMs": { "type": "integer", "minimum": 100, "maximum": 3600000 },
+        "maxDelayMs": { "type": "integer", "minimum": 100, "maximum": 3600000 },
+        "backoffMultiplier": { "type": "number", "minimum": 1, "maximum": 10 },
+        "jitter": { "enum": ["none", "full"] }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeoutMs": { "type": "integer", "minimum": 1000, "maximum": 2592000000 },
+        "maxParallelNodes": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "variables": {
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+          "additionalProperties": {
+            "type": ["string", "number", "boolean", "null"]
+          }
+        }
+      }
+    }
+  }
+}
