@@ -206,3 +206,16 @@ describe('editor store', () => {
     expect(node).not.toHaveProperty('timeoutMs');
   });
 });
+
+describe('nextNodePosition', () => {
+  it('places a clicked node to the right of the selected node without overlapping', async () => {
+    const { nextNodePosition } = await import('./graph');
+    expect(nextNodePosition([])).toBeNull();
+    const nodes = [
+      { position: { x: 0, y: 0 }, selected: true },
+      { position: { x: 300, y: 0 } },
+    ];
+    expect(nextNodePosition(nodes)).toEqual({ x: 300, y: 110 });
+    expect(nextNodePosition([{ position: { x: 0, y: 0 } }, { position: { x: 600, y: 40 } }])).toEqual({ x: 900, y: 40 });
+  });
+});

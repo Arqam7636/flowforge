@@ -10,6 +10,7 @@ WORKERS=${WORKERS:-1}
 OUT=tests/load/results
 mkdir -p "$OUT"
 
+export COMPOSE_FILE=compose.yaml:tests/load/compose.load.yaml
 docker compose up -d --wait --scale worker="$WORKERS" >/dev/null
 NETWORK=$(docker network ls --format '{{.Name}}' | grep -E '^flowforge_backend$')
 

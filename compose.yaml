@@ -142,6 +142,10 @@ services:
       SMTP_FROM: FlowForge <flowforge@localhost>
       TRUST_PROXY: "true"
       FLOWFORGE_SEED_DEMO: ${FLOWFORGE_SEED_DEMO:-true}
+      # The production default is 20 auth requests / 15 min / IP. The e2e and resilience suites
+      # register many users from one IP, so development raises it (rate limiting itself is
+      # covered by the API integration tests).
+      RATE_LIMIT_AUTH_PER_15_MIN: ${RATE_LIMIT_AUTH_PER_15_MIN:-500}
       OTEL_SERVICE_NAME: flowforge-api
     depends_on:
       migrate: { condition: service_completed_successfully }

@@ -26,6 +26,8 @@ export interface EditorState {
   edges: EditorEdge[];
   settings: WorkflowSettings;
   viewport: Viewport | undefined;
+  /** Incremented to ask the canvas to fit the view once every node has been measured. */
+  fitRequest: number;
   past: Snapshot[];
   future: Snapshot[];
   /** Incremented on every change that must be saved. */
@@ -47,6 +49,7 @@ export interface EditorState {
   renameNode: (id: string, newId: string) => string | null;
   setSettings: (settings: WorkflowSettings, coalesceKey?: string) => void;
   setViewport: (viewport: Viewport) => void;
+  requestFit: () => void;
   selectOnly: (id: string | null) => void;
   deleteSelection: () => void;
   copySelection: () => number;
@@ -100,6 +103,7 @@ export function createEditorStore(now: () => number = () => Date.now()) {
       edges: [],
       settings: {},
       viewport: undefined,
+      fitRequest: 0,
       past: [],
       future: [],
       version: 0,
@@ -235,6 +239,7 @@ export function createEditorStore(now: () => number = () => Date.now()) {
 
       // Viewport is presentation: saved with the draft but not an undoable edit.
       setViewport: (viewport) => set({ viewport }),
+      requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
 
       selectOnly: (id) =>
         set((s) => ({

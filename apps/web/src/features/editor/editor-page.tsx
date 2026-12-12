@@ -24,7 +24,7 @@ import { ShortcutsDialog } from './dialogs/shortcuts-dialog';
 import { VersionHistory } from './dialogs/version-history';
 import { EditorStoreProvider } from './model/context';
 import { DraftSaver, type SaveStatus } from './model/draft-saver';
-import { graphToDefinition } from './model/graph';
+import { graphToDefinition, nextNodePosition } from './model/graph';
 import { createEditorStore, type EditorStore } from './model/store';
 import { BottomPanel } from './panels/bottom-panel';
 import { Inspector } from './panels/inspector';
@@ -169,7 +169,8 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
     (type: string) => {
       const rect = document.querySelector('.react-flow')?.getBoundingClientRect();
       const p = screenToFlowPosition(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 400, y: 300 });
-      store.getState().addNode(type, { x: p.x - 110, y: p.y - 30 });
+      store.getState().addNode(type, nextNodePosition(store.getState().nodes) ?? { x: p.x - 110, y: p.y - 30 });
+      store.getState().requestFit();
     },
     [store, screenToFlowPosition],
   );
@@ -192,7 +193,7 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
       setMeta({ name: fresh.name, latestVersion: fresh.latestVersion, hasUnpublishedChanges: fresh.hasUnpublishedChanges });
       setLastSavedAt(fresh.draft.updatedAt);
       saver.resolveConflict();
-      void fitView({ padding: 0.2, duration: 200 });
+      void fitView({ padding: '20%', duration: 200 });
       toast.success('Loaded the latest saved draft');
     } catch (err) {
       toast.error(errorMessage(err));
@@ -399,7 +400,7 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
           store.getState().load({ definition: wf.draft.definition as unknown as WorkflowDefinition, presentation: wf.draft.presentation as WorkflowPresentation, revision: wf.draft.revision });
           setMeta({ name: wf.name, latestVersion: wf.latestVersion, hasUnpublishedChanges: wf.hasUnpublishedChanges });
           setLastSavedAt(wf.draft.updatedAt);
-          void fitView({ padding: 0.2, duration: 200 });
+          void fitView({ padding: '20%', duration: 200 });
         }}
       />
       <PublishResultDialog result={published} onClose={() => setPublished(null)} />

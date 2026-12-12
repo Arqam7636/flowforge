@@ -1,5 +1,6 @@
 import { useReactFlow } from '@xyflow/react';
 import { Search } from 'lucide-react';
+import { nextNodePosition } from '../model/graph';
 import { useMemo, useState } from 'react';
 import { NODE_REGISTRY, type NodeCategory } from '@flowforge/workflow-schema';
 import { Input } from '@/components/ui/input';
@@ -34,8 +35,9 @@ export function Palette({ disabled }: { disabled: boolean }) {
     const rect = canvas?.getBoundingClientRect();
     const center = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 400, y: 300 };
     const p = screenToFlowPosition(center);
-    const jitter = (store.getState().nodes.length % 5) * 20;
-    store.getState().addNode(type, { x: p.x - 110 + jitter, y: p.y - 30 + jitter });
+    const next = nextNodePosition(store.getState().nodes);
+    store.getState().addNode(type, next ?? { x: p.x - 110, y: p.y - 30 });
+    store.getState().requestFit();
   };
 
   return (

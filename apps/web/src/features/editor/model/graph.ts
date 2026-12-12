@@ -169,3 +169,23 @@ export function ancestorsOf(nodeId: string, edges: Array<{ source: string; targe
   }
   return [...seen].sort();
 }
+
+const NODE_W = 240;
+const NODE_H = 90;
+
+/**
+ * Where a node added by click (palette or command palette) should go: one column to the right of
+ * the selected node — or of the right-most node when nothing is selected — moved down until it
+ * does not overlap an existing node. Returns null for an empty canvas (caller centres it).
+ */
+export function nextNodePosition(
+  nodes: ReadonlyArray<{ position: { x: number; y: number }; selected?: boolean }>,
+): { x: number; y: number } | null {
+  if (nodes.length === 0) return null;
+  const anchor = nodes.find((n) => n.selected) ?? nodes.reduce((a, b) => (b.position.x > a.position.x ? b : a));
+  const candidate = { x: anchor.position.x + COLUMN_GAP, y: anchor.position.y };
+  const overlaps = (p: { x: number; y: number }) =>
+    nodes.some((n) => Math.abs(n.position.x - p.x) < NODE_W && Math.abs(n.position.y - p.y) < NODE_H);
+  for (let i = 0; i < 50 && overlaps(candidate); i++) candidate.y += ROW_GAP;
+  return candidate;
+}

@@ -5,12 +5,13 @@ import {
   MiniMap,
   ReactFlow,
   useReactFlow,
+  type NodeChangeset,
   type Connection,
   type FinalConnectionState,
   type IsValidConnection,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
-import { useCallback, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { toast } from 'sonner';
 import type { ValidationIssue } from '@flowforge/workflow-schema';
 import { useTheme } from '@/lib/theme';
@@ -34,7 +35,28 @@ export function EditorCanvas({ readOnly, issues }: CanvasProps) {
   const onEdgesChange = useEditor((s) => s.onEdgesChange);
   const setViewport = useEditor((s) => s.setViewport);
   const [initialViewport] = useState(() => store.getState().viewport);
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
+  // Fit after click-to-add once React Flow has measured the new node (it reports that with a
+  // `dimensions` change); fitting earlier leaves the new node outside the view.
+  const fitRequest = useEditor((s) => s.fitRequest);
+  const fitPending = useRef(false);
+  const handledFit = useRef(fitRequest);
+  useEffect(() => {
+    if (fitRequest !== handledFit.current) {
+      handledFit.current = fitRequest;
+      fitPending.current = true;
+    }
+  }, [fitRequest]);
+  const handleNodesChange = useCallback(
+    (changes: NodeChangeset<EditorNode>) => {
+      onNodesChange(changes);
+      if (fitPending.current && changes.toArray().some((c) => c.type === 'dimensions')) {
+        fitPending.current = false;
+        requestAnimationFrame(() => void fitView({ padding: '12%', maxZoom: 1, duration: 200 }));
+      }
+    },
+    [onNodesChange, fitView],
+  );
   const colorMode = useTheme((s) => s.resolved);
 
   // Attach validation issue counts without re-creating unchanged node objects, so memoised
@@ -114,7 +136,7 @@ export function EditorCanvas({ readOnly, issues }: CanvasProps) {
         nodes={displayNodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
+        onNodesChange={handleNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
@@ -122,7 +144,7 @@ export function EditorCanvas({ readOnly, issues }: CanvasProps) {
         onMoveEnd={(_e, vp) => setViewport(vp)}
         defaultViewport={initialViewport}
         fitView={!initialViewport}
-        fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
+        fitViewOptions={{ padding: '20%', maxZoom: 1.2 }}
         minZoom={0.2}
         maxZoom={2}
         forceColorMode={colorMode}
