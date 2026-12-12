@@ -1,0 +1,16 @@
+Production compose smoke test (2026-12-12), project "ffprodsmoke", locally built images, freshly
+generated secrets (openssl rand), FLOWFORGE_DOMAIN=localhost (Caddy internal CA), web ports
+remapped to 127.0.0.1:8443 because host port 80 was in use.
+
+- docker compose -f compose.production.yaml up -d --wait: postgres, redis (password), migrate
+  (completed), 2 orchestrators, 2 workers, api, web -> all healthy
+- GET https://localhost:8443/ -> 200; Content-Security-Policy and X-Content-Type-Options present
+- POST /api/v1/auth/register (FLOWFORGE_ENV=production) -> 201; cookie __Host-ff_session,
+  HttpOnly, Secure
+- api with SESSION_SECRET=<published dev value> -> refused: "Unsafe configuration:
+  SESSION_SECRET is a published development value"
+- orchestrator with the published dev encryption key -> refused: "FLOWFORGE_ENCRYPTION_KEYS
+  contains a published development key"
+- worker with ENGINE_FAULT_INJECTION set -> refused: "ENGINE_FAULT_INJECTION must not be set in
+  production or demo"
+- Not covered: real ACME certificate issuance, real SMTP delivery, external managed PG/Redis.

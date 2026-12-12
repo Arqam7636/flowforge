@@ -26,11 +26,25 @@ flushes Redis transport data, re-applies migrations (no-op if versions match) an
 stack. Executions that were `RUNNING` at backup time are recovered by the reconciler: expired
 leases are retried (idempotent operations) or marked `OUTCOME_UNKNOWN` (non-idempotent ones).
 
-## Restore drill (tested)
+## Restore drill
 
-`scripts/backup-restore-drill.sh` runs the whole cycle against the **development** stack:
-create data → back up → delete data → restore → verify the data and run a workflow.
-The result of the last run is recorded in `docs/verification/REPORT.md`.
+`node scripts/backup-restore-drill.mjs` runs the whole cycle against the **development** stack:
+create data → back up → delete data → restore → verify the data and run a workflow. It is
+destructive for local data only.
+
+Run it with `make backup-restore-drill`. The last recorded run (2026-12-12) passed. Its output is in
+[`docs/verification/evidence/backup-restore-drill-2026-12-12.txt`](../verification/evidence/backup-restore-drill-2026-12-12.txt):
+the marker workflow and execution were restored, the user signed in, and a new execution succeeded.
+Writing the drill also uncovered two bugs, both fixed:
+
+- `backup.sh`/`restore.sh` failed on bash 3.2;
+- the `web` service had no health check.
+
+Rerun the drill on your own infrastructure before you rely on these procedures.
+
+Both scripts assume the bundled `postgres` service of the compose file (they use
+`docker compose exec postgres pg_dump` / `pg_restore`). With an external managed PostgreSQL, use
+the provider's backups or run `pg_dump`/`pg_restore` against `DATABASE_URL` yourself.
 
 ## Key rotation
 
