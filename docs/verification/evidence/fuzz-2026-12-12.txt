@@ -1,0 +1,9 @@
+fuzz: elapsed: 31s, execs: 1536754 (0/sec), new interesting: 26 (total: 490)
+PASS
+ok  	flowforge/services/engine/internal/expr	31.267s
+    --- FAIL: FuzzValidate (0.00s)
+FAIL
+FAIL	flowforge/services/engine/internal/workflow	1.553s
+fuzz: elapsed: 31s, execs: 4519747 (0/sec), new interesting: 147 (total: 218)
+PASS
+ok  	flowforge/services/engine/internal/workflow	31.311s

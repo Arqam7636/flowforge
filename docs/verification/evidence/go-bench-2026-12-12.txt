@@ -1,0 +1,6 @@
+BenchmarkValidate/nodes=11-12         	   18338	     64769 ns/op	   83786 B/op	    1472 allocs/op
+BenchmarkValidate/nodes=51-12         	    3369	    360870 ns/op	  508185 B/op	    7304 allocs/op
+BenchmarkValidate/nodes=99-12         	    1492	    793697 ns/op	 1150618 B/op	   14363 allocs/op
+BenchmarkEvaluate/template-12         	 2398947	       478.1 ns/op	     840 B/op	      17 allocs/op
+BenchmarkEvaluate/typed-ref-12        	 4934430	       253.3 ns/op	     368 B/op	       7 allocs/op
+BenchmarkEvaluate/transform-12        	 1273924	       943.2 ns/op	    1440 B/op	      26 allocs/op

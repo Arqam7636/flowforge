@@ -1,0 +1,9 @@
+scenario=create duration=5m rate=25 workers=1 k6_exit=0
+statuses:
+SUCCEEDED|7502
+end_to_end_ms(p50|p95|p99|max) for executions created during the run:
+12|16|22|111
+drain_seconds_after_load_stopped:
+-1.4
+still_active:
+0

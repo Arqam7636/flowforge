@@ -5,9 +5,13 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
 
 	"flowforge/services/engine/internal/expr"
 )
@@ -76,16 +80,37 @@ func withNode(id string) func(*Issue) { return func(i *Issue) { i.NodeID = id } 
 func withEdge(id string) func(*Issue) { return func(i *Issue) { i.EdgeID = id } }
 func withPath(p string) func(*Issue)  { return func(i *Issue) { i.Path = p } }
 
+// schemaMessage renders JSON Schema failures deterministically. The library formats some kinds
+// (e.g. "additional properties 'a', 'b'") from Go map iteration, so its Error() text varies
+// between calls; messages are persisted and compared, so leaves are collected, property lists
+// sorted, and the result sorted and de-duplicated.
 func schemaMessage(err error) string {
 	var ve *jsonschema.ValidationError
-	if errors.As(err, &ve) {
-		msg := ve.Error()
-		if len(msg) > 500 {
-			msg = msg[:500]
-		}
-		return strings.ReplaceAll(msg, "\n", "; ")
+	if !errors.As(err, &ve) {
+		return err.Error()
 	}
-	return err.Error()
+	printer := message.NewPrinter(language.English)
+	var parts []string
+	var walk func(e *jsonschema.ValidationError)
+	walk = func(e *jsonschema.ValidationError) {
+		if len(e.Causes) > 0 {
+			for _, c := range e.Causes {
+				walk(c)
+			}
+			return
+		}
+		if ap, ok := e.ErrorKind.(*kind.AdditionalProperties); ok {
+			slices.Sort(ap.Properties)
+		}
+		parts = append(parts, fmt.Sprintf("at '/%s': %s", strings.Join(e.InstanceLocation, "/"), e.ErrorKind.LocalizedString(printer)))
+	}
+	walk(ve)
+	slices.Sort(parts)
+	msg := strings.Join(slices.Compact(parts), "; ")
+	if len(msg) > 500 {
+		msg = msg[:500]
+	}
+	return msg
 }
 
 // Validate checks a decoded definition document. Rules and their ordering intentionally match

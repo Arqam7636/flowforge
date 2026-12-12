@@ -1,0 +1,8 @@
+scenario=webhook duration=1m rate=25 workers=1 k6_exit=0
+statuses:
+end_to_end_ms(p50|p95|p99|max) for executions created during the run:
+
+drain_seconds_after_load_stopped:
+
+still_active:
+0

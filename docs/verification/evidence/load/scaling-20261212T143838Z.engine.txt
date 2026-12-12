@@ -1,0 +1,9 @@
+scenario=scaling duration=1m rate=40 workers=1 k6_exit=0
+statuses:
+SUCCEEDED|2401
+end_to_end_ms(p50|p95|p99|max) for executions created during the run:
+91892|139987|143043|143671
+drain_seconds_after_load_stopped:
+130.9
+still_active:
+0

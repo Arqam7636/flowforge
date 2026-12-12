@@ -4,6 +4,7 @@
 //   webhook     signed webhook ingestion
 //   branching   conditional workflows
 //   parallel    parallel fan-out workflows (fixture HTTP calls)
+//   scaling     worker-bound parallel workflows (3 × 200 ms calls) for 1/2/4-worker comparisons
 //   sustained   mixed sustained workload
 // Results are summarised into tests/load/results/<scenario>-<timestamp>.json by run.sh.
 import http from 'k6/http';
@@ -64,13 +65,11 @@ export function setup() {
 
 export default function (data) {
   const { s, wf } = data;
-  // Every VU reuses the setup session cookie (k6 jars are per-VU, so set it explicitly).
-  const jar = http.cookieJar();
-  for (const [name, values] of Object.entries(s.cookie)) jar.set(API, name, values[0].value);
 
   switch (SCENARIO) {
     case 'list': {
       const res = http.get(`${API}/workspaces/${s.workspaceId}/workflows?limit=25`, {
+        headers: { Cookie: s.headers.Cookie },
         tags: { name: 'list_workflows' },
       });
       check(res, { 'list 200': (r) => r.status === 200 });
@@ -86,11 +85,15 @@ export default function (data) {
     case 'parallel':
       runWorkflow(s, wf.parallel.workflowId, {});
       break;
+    case 'scaling':
+      runWorkflow(s, wf.parallel_slow.workflowId, {});
+      break;
     case 'webhook': {
       const body = JSON.stringify({ id: `${__VU}-${__ITER}` });
       const hook = wf.webhook.publish.webhook;
       const res = http.post(
-        hook.url.startsWith('http') ? hook.url : `${API}/hooks/${hook.id}`,
+        // The published URL uses PUBLIC_BASE_URL; inside the compose network use the API address.
+        `${API}/hooks/${hook.id}`,
         body,
         {
           headers: {
@@ -117,7 +120,9 @@ export default function (data) {
 
 export function teardown(data) {
   // Report how many accepted executions reached each status once load drains (checked by run.sh).
-  const res = http.get(`${API}/workspaces/${data.s.workspaceId}/stats/overview?range=24h`);
+  const res = http.get(`${API}/workspaces/${data.s.workspaceId}/stats/overview?range=24h`, {
+    headers: { Cookie: data.s.headers.Cookie },
+  });
   const stats = json(res);
   if (stats) console.log(`overview after run: ${JSON.stringify(stats.totals)}`);
 }

@@ -7,6 +7,8 @@ import crypto from 'k6/crypto';
 
 export const BASE = __ENV.BASE_URL || 'http://localhost:8080';
 export const API = `${BASE}/api/v1`;
+// The API's CSRF origin check compares against PUBLIC_BASE_URL, which differs from the in-network address.
+export const ORIGIN = __ENV.PUBLIC_ORIGIN || 'http://localhost:8080';
 
 export function json(res) {
   try {
@@ -22,15 +24,23 @@ export function registerSession(tag) {
   const res = http.post(
     `${API}/auth/register`,
     JSON.stringify({ email, password: 'load-test-password-123', displayName: `Load ${tag}` }),
-    { headers: { 'Content-Type': 'application/json', Origin: BASE }, tags: { name: 'register' } },
+    { headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, tags: { name: 'register' } },
   );
   if (res.status !== 201) fail(`register failed: ${res.status} ${res.body}`);
   const me = json(res);
+  // k6 cookie jars are per VU, so the session cookie is passed explicitly via setup data.
+  const cookie = Object.entries(res.cookies)
+    .map(([name, values]) => `${name}=${values[0].value}`)
+    .join('; ');
   return {
     csrf: me.csrfToken,
     workspaceId: me.workspaces[0].id,
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrfToken, Origin: BASE },
-    cookie: res.cookies,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': me.csrfToken,
+      Origin: ORIGIN,
+      Cookie: cookie,
+    },
   };
 }
 
@@ -64,7 +74,9 @@ export function runWorkflow(session, workflowId, input) {
       tags: { name: 'create_execution' },
     },
   );
-  check(res, { 'execution accepted (202)': (r) => r.status === 202 });
+  const ok = check(res, { 'execution accepted (202)': (r) => r.status === 202 });
+  if (!ok && __ENV.DEBUG)
+    console.error(`create_execution ${res.status}: ${String(res.body).slice(0, 300)}`);
   return json(res);
 }
 
@@ -119,6 +131,26 @@ export const WORKFLOWS = {
       node('a', 'http_request', { method: 'GET', url: `${FIX}/a` }),
       node('b', 'http_request', { method: 'GET', url: `${FIX}/b` }),
       node('c', 'http_request', { method: 'GET', url: `${FIX}/c` }),
+      node('join', 'merge', {}),
+    ],
+    edges: [
+      edge('e1', 'trigger', 'a'),
+      edge('e2', 'trigger', 'b'),
+      edge('e3', 'trigger', 'c'),
+      edge('e4', 'a', 'join'),
+      edge('e5', 'b', 'join'),
+      edge('e6', 'c', 'join'),
+    ],
+    settings: { maxParallelNodes: 3 },
+  },
+  // Worker-bound workload for scaling tests: three parallel 200 ms calls per execution.
+  parallel_slow: {
+    schemaVersion: 1,
+    nodes: [
+      node('trigger', 'manual_trigger', {}),
+      node('a', 'http_request', { method: 'GET', url: `${FIX}/slow?ms=200` }),
+      node('b', 'http_request', { method: 'GET', url: `${FIX}/slow?ms=200` }),
+      node('c', 'http_request', { method: 'GET', url: `${FIX}/slow?ms=200` }),
       node('join', 'merge', {}),
     ],
     edges: [

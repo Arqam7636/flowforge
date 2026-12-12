@@ -13,7 +13,7 @@ services/engine/bin/
 playwright-report/
 test-results/
 tests/e2e/.auth/
-tests/load/results/*.json
+tests/load/results/*
 !tests/load/results/.gitkeep
 *.coverprofile
 coverage.out
