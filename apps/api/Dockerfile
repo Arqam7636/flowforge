@@ -21,6 +21,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @flowforge/api deploy --prod --legacy /out
 
 FROM ${NODE_IMAGE} AS runtime
+# Patch OS packages, and remove the npm/npx/corepack CLIs bundled with the Node image: the API never
+# installs packages at runtime, and their vendored dependencies (e.g. tar) carry their own CVEs.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production \
     FLOWFORGE_EXAMPLES_DIR=/app/examples/workflows
 WORKDIR /app

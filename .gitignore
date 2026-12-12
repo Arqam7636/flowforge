@@ -38,3 +38,4 @@ secrets/
 .cache/
 tmp/
 tests/resilience/results/
+security-reports/

@@ -14,7 +14,16 @@ COPY packages ./packages
 COPY apps/web ./apps/web
 RUN pnpm --filter "@flowforge/web^..." build && pnpm --filter @flowforge/web build
 
+# Caddy 2.11.9 rebuilt with patched versions of two bundled Go modules flagged by Trivy
+# (see docs/security/vulnerability-policy.md); drop the replacements once upstream Caddy ships them.
+FROM caddy:2.11.9-builder-alpine AS caddy
+RUN xcaddy build v2.11.9 \
+      --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.5 \
+      --replace golang.org/x/net=golang.org/x/net@v0.65.0
+
 FROM caddy:2.11.9-alpine
+RUN apk upgrade --no-cache
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
 COPY infrastructure/reverse-proxy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /repo/apps/web/dist /srv/web
 EXPOSE 8080 443

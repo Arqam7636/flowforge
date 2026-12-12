@@ -13,4 +13,9 @@ regexes = [
   '''Zmxvd2ZvcmdlLWRldi1rZXktZG8tbm90LXVzZSEhISE=''',
   '''flowforge-development-session-secret-not-for-production''',
   '''flowforge-dev-password''',
+  # Engine deny-list of published development/test keys (config.go) so production can refuse them.
+  '''Zmxvd2ZvcmdlLWRldmVsb3BtZW50LW9ubHkta2V5ISE=''',
+  '''BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=''',
+  # Canary value the API tests assert never appears in responses or logs (not a real key).
+  '''sk_live_CANARY_7f3a9c1e5b''',
 ]
