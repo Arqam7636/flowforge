@@ -35,14 +35,16 @@ audited, and CI hasn't run on GitHub.
 
 ## Implemented but not independently verified
 
-| Area                                                                                    | Why                                                                    |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| GitHub Actions `ci`, `security` (incl. CodeQL), `release` (GHCR push, SBOM, provenance) | require a GitHub repository; never executed                            |
-| OpenTelemetry export to a collector; Grafana dashboards showing live data               | configuration validated, not observed end to end                       |
-| Real SMTP delivery and ACME certificates                                                | only Mailpit and Caddy's internal CA were used                         |
-| External managed PostgreSQL/Redis over TLS                                              | documented configuration; not tested                                   |
-| Demo mode end to end on a public host                                                   | API and engine restrictions covered by integration tests; not deployed |
-| Credential key rotation CLI against really rotated keys                                 | rotation logic unit-tested only                                        |
+| Area                                                                                                  | Why                                                                                                               |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions `ci`, `security` (incl. CodeQL), `release` (GHCR push, SBOM, provenance)               | require a GitHub repository; never executed                                                                       |
+| Observability: metrics endpoints, Prometheus scraping, 6 dashboards, 7 alert rules, OTel trace export | `promtool` validated config and rules; Prometheus/Grafana/collector **never ran** (blocked by the Docker failure) |
+| Fresh-clone bring-up (`git clone` → `make bootstrap` → `make up`)                                     | only the working tree was brought up; blocked by the Docker failure                                               |
+| Docker-based suites at the final commit                                                               | last runs at earlier commits; see REPORT "Freshness"                                                              |
+| Real SMTP delivery and ACME certificates                                                              | only Mailpit and Caddy's internal CA were used                                                                    |
+| External managed PostgreSQL/Redis over TLS                                                            | documented configuration; not tested                                                                              |
+| Demo mode end to end on a public host                                                                 | API and engine restrictions covered by integration tests; not deployed                                            |
+| Credential key rotation CLI against really rotated keys                                               | rotation logic unit-tested only                                                                                   |
 
 ## Blocked (needs the repository owner)
 
