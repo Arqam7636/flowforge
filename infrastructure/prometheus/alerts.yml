@@ -1,0 +1,57 @@
+# Example alert rules. Thresholds are starting points; tune them to your workload.
+groups:
+  - name: flowforge
+    rules:
+      - alert: FlowForgeApiErrorRateHigh
+        expr: sum(rate(flowforge_api_http_requests_total{status_class="5xx"}[5m])) / clamp_min(sum(rate(flowforge_api_http_requests_total[5m])), 1e-9) > 0.02
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: API 5xx ratio above 2% for 10 minutes
+          runbook: docs/operations/troubleshooting.md#api-errors
+
+      - alert: FlowForgeQueueAgeHigh
+        expr: max(flowforge_oldest_ready_task_age_seconds) > 120
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: READY tasks have waited more than 2 minutes (workers saturated or down)
+          runbook: docs/operations/troubleshooting.md#work-is-not-progressing
+
+      - alert: FlowForgeRepeatedWorkerRecovery
+        expr: sum(increase(flowforge_lease_recoveries_total[15m])) > 10
+        labels: { severity: warn }
+        annotations:
+          summary: More than 10 expired task leases recovered in 15 minutes (workers crashing or stalling)
+          runbook: docs/operations/troubleshooting.md#workers-crashing
+
+      - alert: FlowForgeOutboxBacklogGrowing
+        expr: max(flowforge_outbox_oldest_unpublished_age_seconds) > 60
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: Outbox rows older than 60 s are unpublished (relay down or Redis unavailable)
+          runbook: docs/operations/troubleshooting.md#redis-outage
+
+      - alert: FlowForgeSchedulerLag
+        expr: max(flowforge_scheduler_lag_seconds) > 120
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: Schedules are firing more than 2 minutes late
+          runbook: docs/operations/troubleshooting.md#scheduler-lag
+
+      - alert: FlowForgeDatabaseUnreachable
+        expr: up{job=~"api|orchestrator|worker"} == 0 or absent(up{job="orchestrator"} == 1)
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: A FlowForge service is not scrapeable (often caused by database connectivity failures failing readiness)
+          runbook: docs/operations/troubleshooting.md#database-outage
+
+      - alert: FlowForgeDeadLetters
+        expr: sum(increase(flowforge_dead_letters_total[1h])) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: Messages were dead-lettered in the last hour (inspect queue_dead_letters)
+          runbook: docs/operations/troubleshooting.md#dead-letters
