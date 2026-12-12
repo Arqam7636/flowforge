@@ -63,7 +63,7 @@ curl -sS -X POST "$URL" \
 
 ### Node.js (18+)
 
-[`examples/sign-webhook.mjs`](examples/sign-webhook.mjs) — exercised by the API unit test suite
+[`docs/api/examples/sign-webhook.mjs`](examples/sign-webhook.mjs) — exercised by the API unit test suite
 against the shared signature fixtures:
 
 ```js

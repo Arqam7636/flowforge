@@ -86,7 +86,7 @@ Author: API work stream. Every result below was produced by running the commands
 - **Seed:** `cli/seed` is idempotent. Development gets 4 role accounts in "Acme Demo"; demo gets
   a showcase with webhook/email examples left unpublished. It imports and publishes the 5
   examples and starts one execution of each manual example.
-- **Examples:** `examples/workflows/01…05` (master prompt §23), all calling
+- **Examples:** `examples/workflows/` (01–05) (master prompt §23), all calling
   `http://fixtures:8085` and validated by a unit test.
 - **Docs:** `apps/api/README.md` (every env var), `docs/api/webhooks.md` (bash/openssl, Node and
   Go signing examples; the Node one is unit-tested against the shared fixtures),

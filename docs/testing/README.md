@@ -4,16 +4,16 @@ FlowForge is tested as a pyramid, with extra weight on the execution engine's di
 correctness. Results of actual runs are recorded in
 [`docs/verification/REPORT.md`](../verification/REPORT.md); this page only describes the suites.
 
-| Layer                       | Tooling                                            | Location                                                                     | Command                          |
-| --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------- |
-| Contract fixtures (TS ↔ Go) | Vitest, `go test`                                  | `tests/fixtures/**` consumed by both                                         | `make test`                      |
-| Unit (TS)                   | Vitest                                             | `packages/*/test`, `apps/api/src/**/*.spec.ts`, `apps/web/src/**/*.test.tsx` | `pnpm test`                      |
-| Unit (Go)                   | `go test` (table-driven), fuzzing                  | `services/engine/internal/**`                                                | `make test-go`, `make test-race` |
-| Integration                 | Testcontainers (PostgreSQL 18.7, Redis 8.6)        | Go: `-tags integration`; API: vitest project `integration`                   | `make test-integration`          |
-| End-to-end                  | Playwright (Chromium) on the compose stack         | `tests/e2e/specs`                                                            | `make test-e2e`                  |
-| Resilience                  | Bash + Docker fault injection on the compose stack | `tests/resilience`                                                           | `make test-resilience`           |
-| Performance                 | k6 (pinned container), Go benchmarks               | `tests/load`, `*_test.go` `Benchmark*`                                       | `make benchmark`                 |
-| Security                    | integration suites + scanners                      | API/engine tests, `scripts/security-scan.sh`                                 | `make security-scan`             |
+| Layer                       | Tooling                                            | Location                                                              | Command                          |
+| --------------------------- | -------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------- |
+| Contract fixtures (TS ↔ Go) | Vitest, `go test`                                  | `tests/fixtures/**` consumed by both                                  | `make test`                      |
+| Unit (TS)                   | Vitest                                             | `packages/*/test`, `apps/api/test/unit`, `apps/web/src/**/*.test.tsx` | `pnpm test`                      |
+| Unit (Go)                   | `go test` (table-driven), fuzzing                  | `services/engine/internal/**`                                         | `make test-go`, `make test-race` |
+| Integration                 | Testcontainers (PostgreSQL 18.7, Redis 8.6)        | Go: `-tags integration`; API: vitest project `integration`            | `make test-integration`          |
+| End-to-end                  | Playwright (Chromium) on the compose stack         | `tests/e2e/specs`                                                     | `make test-e2e`                  |
+| Resilience                  | Bash + Docker fault injection on the compose stack | `tests/resilience`                                                    | `make test-resilience`           |
+| Performance                 | k6 (pinned container), Go benchmarks               | `tests/load`, `*_test.go` `Benchmark*`                                | `make benchmark`                 |
+| Security                    | integration suites + scanners                      | API/engine tests, `scripts/security-scan.sh`                          | `make security-scan`             |
 
 ## Principles
 
@@ -39,5 +39,6 @@ respective configs. Measured numbers are reported in the verification report, ne
 
 ## Race detection
 
-`go test -race` runs in CI on Linux and locally on macOS (arm64 supported). Integration tests also
-run under `-race` in `make test-integration` when `RACE=1` is set.
+`go test -race` runs in `make verify`, in CI on Linux, and locally on macOS (arm64). The engine
+integration suite was also run with `-race` for the verification report
+(`go test -tags integration -race ./...` in `services/engine`).

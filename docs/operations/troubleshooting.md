@@ -428,5 +428,5 @@ FROM outbox_events WHERE published_at IS NULL ORDER BY id LIMIT 50;
 ROLLBACK;
 ```
 
-Every column above exists in `database/migrations/00001…00003`. `statement_timestamp()` is the
+Every column above exists in `database/migrations/` (00001–00003). `statement_timestamp()` is the
 same clock the engine uses for leases and timers.

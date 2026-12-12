@@ -59,7 +59,7 @@ reset-dev-data: ## DESTRUCTIVE: delete local Postgres/Redis/Grafana volumes
 	$(COMPOSE) --profile observability down -v
 
 # ---- Quality ---------------------------------------------------------------------------
-.PHONY: format format-check lint typecheck test test-go test-race vet go-lint contracts-check verify
+.PHONY: format format-check lint typecheck test test-go test-race vet go-lint contracts-check docs-check verify
 format: ## Format TS/JSON/MD and Go code
 	pnpm format
 	cd $(ENGINE_DIR) && gofmt -w .
@@ -95,7 +95,10 @@ vet:
 contracts-check: ## Regenerate OpenAPI, client, validators and fixtures; fail on drift
 	node scripts/check-contract-drift.mjs
 
-verify: format-check lint typecheck test vet test-race contracts-check ## Core checks (non-zero exit on any failure)
+docs-check: ## Relative links and backticked repo paths in Markdown must exist
+	python3 scripts/check-doc-links.py
+
+verify: format-check lint typecheck test vet test-race contracts-check docs-check ## Core checks (non-zero exit on any failure)
 	@echo "verify: all core checks passed"
 
 # ---- Slower suites ---------------------------------------------------------------------

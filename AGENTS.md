@@ -39,7 +39,7 @@ verified; `IMPLEMENTATION_PLAN.md` records milestones and acceptance criteria.
    template engines, shell execution or dynamic plugin loading.
 7. **Authorization is server-side and workspace-scoped.** Every query touching tenant data
    filters by `workspace_id` taken from the authorized route context, never from the body.
-   Use the central permission matrix (`apps/api/src/auth/permissions.ts`).
+   Use the central permission matrix (`packages/contracts/src/permissions.ts`, enforced by the API's permission guard).
 8. **Secrets never leave the backend in plaintext**: not in API responses, logs, events,
    traces, exports, errors or queue messages. Credential plaintext is only decrypted inside
    the worker immediately before use.

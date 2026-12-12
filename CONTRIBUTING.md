@@ -42,12 +42,12 @@ See [docs/testing](docs/testing/README.md) for details.
 
 ## Writing migrations
 
-1. Add a new file `database/migrations/000NN_description.sql` with `-- +goose Up` and
+1. Add a new file `database/migrations/<000NN>_description.sql` with `-- +goose Up` and
    `-- +goose Down` sections. Never edit a migration that has been released.
 2. Prefer additive, backwards-compatible changes (add nullable column → backfill → constrain in a
    later release) so the previous application version keeps working during rolling upgrades.
 3. Update the Drizzle mirror in `apps/api/src/db/schema.ts` and sqlc queries in
-   `database/queries`, regenerate sqlc (`make -C services/engine sqlc`), and run
+   `database/queries`, regenerate sqlc (`cd services/engine && docker run --rm -v "$PWD/../..":/src -w /src/services/engine sqlc/sqlc:1.31.1 generate`), and run
    `make test-integration` (the drift test fails if Drizzle and the database disagree).
 4. Document new invariants in `docs/architecture/data-model.md`.
 
@@ -64,7 +64,7 @@ See [docs/testing](docs/testing/README.md) for details.
 4. **Handler**: implement it in `services/engine/internal/nodes`, classify errors (retryable,
    permanent, ambiguous) and declare whether the operation is idempotent. Side effects must be
    context-aware and bounded (time, bytes).
-5. **UI**: add a configuration form in `apps/web/src/features/editor/config`.
+5. **UI**: add a configuration form in `apps/web/src/features/editor/panels/node-forms.tsx`.
 6. **Tests**: handler unit tests, an integration test through the engine, and docs.
 
 ## Extending the workflow schema
