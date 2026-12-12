@@ -26,7 +26,6 @@ audited, and CI hasn't run on GitHub.
 | Credentials (AES-256-GCM + AAD, keyring, write-only)                                                                                                        | crypto fixtures (TS↔Go), leakage tests, Playwright spec 04                                             |
 | SSE live monitoring with replay/reset/end                                                                                                                   | API integration; Playwright spec 03 (live, reconnect, refresh)                                         |
 | Web app: dashboard, workflows, visual editor, executions, credentials, schedules, webhooks, settings, account                                               | Playwright 15/15; real screenshots in `docs/images`                                                    |
-| Observability: Prometheus metrics, dashboards (6), alert rules (7), OTel tracing hooks, structured logs                                                     | `promtool check config`; metrics endpoints scraped by the configured targets                           |
 | Dev compose, production compose, Caddy (CSP, HSTS), health checks                                                                                           | `make up`; production smoke test over HTTPS; `validate-production-config.sh`                           |
 | Unsafe production configuration rejected                                                                                                                    | production smoke test (dev secrets, dev key, fault injection all refused)                              |
 | Backup and restore                                                                                                                                          | `make backup-restore-drill` passed                                                                     |
@@ -46,6 +45,12 @@ audited, and CI hasn't run on GitHub.
 | Credential key rotation CLI against really rotated keys                                 | rotation logic unit-tested only                                        |
 
 ## Blocked (needs the repository owner)
+
+- **Docker Desktop is down.** The host disk filled up, the VM filesystem went read-only, and a
+  restart didn't recover it. Fix it from Docker Desktop → Troubleshoot → Restart; if that fails,
+  check disk space and Docker's own recovery options, noting that "reset" deletes images and
+  volumes. Then run the remaining checks: the observability profile, a fresh clone, and
+  `make verify test-integration test-e2e test-resilience` at HEAD.
 
 - Create the GitHub repository, push, and enable the settings in
   [docs/operations/github-setup.md](docs/operations/github-setup.md).
