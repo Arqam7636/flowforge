@@ -1,0 +1,181 @@
+# Self-hosted production reference deployment (single Linux host). See docs/operations/deployment.md.
+#
+#   docker compose -f compose.production.yaml --env-file .env.production up -d --wait
+#
+# * Only Caddy publishes ports (80/443, automatic HTTPS for FLOWFORGE_DOMAIN).
+# * PostgreSQL and Redis are on an internal network with no route to the outside world.
+# * Images are referenced by digest; no `latest` tags.
+# * Migrations run as a one-shot job before the application services start.
+
+name: flowforge-prod
+
+x-common-env: &common-env
+  FLOWFORGE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+  REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+  FLOWFORGE_ENCRYPTION_KEYS: ${FLOWFORGE_ENCRYPTION_KEYS:?FLOWFORGE_ENCRYPTION_KEYS is required}
+  FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID: ${FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID:?required}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-engine: &engine
+  image: ${FLOWFORGE_ENGINE_IMAGE:?FLOWFORGE_ENGINE_IMAGE (by digest) is required}
+  restart: unless-stopped
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flowforge
+      POSTGRES_USER: flowforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=512MB", "-c", "log_min_duration_statement=1000"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowforge -d flowforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources: { limits: { cpus: "2", memory: 2g } }
+    logging: *logging
+    networks: [backend]
+
+  redis:
+    image: redis:8.6.10-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --appendonly yes --appendfsync everysec --maxmemory 512mb --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    deploy:
+      resources: { limits: { cpus: "1", memory: 768m } }
+    logging: *logging
+    networks: [backend]
+
+  migrate:
+    <<: *engine
+    restart: "no"
+    command: ["migrate", "up"]
+    environment:
+      <<: *common-env
+      MIGRATIONS_DIR: /migrations
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [backend]
+
+  orchestrator:
+    <<: *engine
+    command: ["orchestrator"]
+    environment:
+      <<: *common-env
+      HTTP_ADDR: ":9090"
+      OTEL_SERVICE_NAME: flowforge-orchestrator
+    healthcheck:
+      test: ["CMD", "orchestrator", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    deploy:
+      replicas: 2
+      resources: { limits: { cpus: "1", memory: 512m } }
+    networks: [backend]
+
+  worker:
+    <<: *engine
+    command: ["worker"]
+    environment:
+      <<: *common-env
+      HTTP_ADDR: ":9091"
+      OTEL_SERVICE_NAME: flowforge-worker
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-16}
+      ENGINE_HTTP_ALLOWED_HOSTS: ${ENGINE_HTTP_ALLOWED_HOSTS:-}
+      ENGINE_SMTP_HOST: ${ENGINE_SMTP_HOST:?required}
+      ENGINE_SMTP_PORT: ${ENGINE_SMTP_PORT:-465}
+      ENGINE_SMTP_USERNAME: ${ENGINE_SMTP_USERNAME:-}
+      ENGINE_SMTP_PASSWORD: ${ENGINE_SMTP_PASSWORD:-}
+      ENGINE_SMTP_FROM: ${ENGINE_SMTP_FROM:?required}
+    healthcheck:
+      test: ["CMD", "worker", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+      resources: { limits: { cpus: "1", memory: 512m } }
+    # Workers need outbound internet for HTTP Request / Email nodes (egress), plus the database.
+    networks: [backend, egress]
+
+  api:
+    image: ${FLOWFORGE_API_IMAGE:?FLOWFORGE_API_IMAGE (by digest) is required}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      <<: *common-env
+      PORT: "3000"
+      METRICS_PORT: "9464"
+      PUBLIC_BASE_URL: https://${FLOWFORGE_DOMAIN:?FLOWFORGE_DOMAIN is required}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      SMTP_URL: ${SMTP_URL:?SMTP_URL is required in production}
+      SMTP_FROM: ${SMTP_FROM:?SMTP_FROM is required}
+      TRUST_PROXY: "true"
+      FLOWFORGE_SEED_DEMO: "false"
+      OTEL_SERVICE_NAME: flowforge-api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    deploy:
+      resources: { limits: { cpus: "1", memory: 768m } }
+    logging: *logging
+    # The API sends password-reset/invitation emails, so it needs egress too.
+    networks: [backend, egress]
+
+  web:
+    image: ${FLOWFORGE_WEB_IMAGE:?FLOWFORGE_WEB_IMAGE (by digest) is required}
+    restart: unless-stopped
+    environment:
+      FLOWFORGE_SITE_ADDRESS: ${FLOWFORGE_DOMAIN:?FLOWFORGE_DOMAIN is required}
+      ACME_AGREE: "true"
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      api: { condition: service_healthy }
+    deploy:
+      resources: { limits: { cpus: "1", memory: 256m } }
+    logging: *logging
+    networks: [backend, egress]
+
+networks:
+  backend:
+    internal: true
+  egress: {}
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  caddydata: {}
+  caddyconfig: {}

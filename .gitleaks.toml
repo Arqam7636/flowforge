@@ -1,0 +1,16 @@
+# Gitleaks configuration. Extends the default rules; the allowlist covers only PUBLISHED
+# development/test values that are intentionally in the repository and rejected in production.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Published development and test fixtures"
+paths = [
+  '''tests/fixtures/crypto/aes-gcm\.json''',
+  '''scripts/generate-crypto-fixtures\.mjs''',
+]
+regexes = [
+  '''Zmxvd2ZvcmdlLWRldi1rZXktZG8tbm90LXVzZSEhISE=''',
+  '''flowforge-development-session-secret-not-for-production''',
+  '''flowforge-dev-password''',
+]

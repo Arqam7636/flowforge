@@ -7,3 +7,9 @@ onlyBuiltDependencies:
   - argon2
   - '@swc/core'
   - esbuild
+
+# openapi-typescript 7.x declares typescript@^5 but only uses the compiler API for codegen, which
+# works unchanged with TypeScript 6.0 (verified by `pnpm contracts:generate`).
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: '6'

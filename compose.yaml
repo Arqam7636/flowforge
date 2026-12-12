@@ -1,0 +1,211 @@
+# FlowForge local development stack.
+#
+#   make up            # build and start everything (http://localhost:8080)
+#   make up-observability   # additionally start OTel Collector, Prometheus, Grafana
+#
+# Every published port is bound to 127.0.0.1 so nothing is reachable from other machines.
+# The secrets below are PUBLISHED DEVELOPMENT VALUES; the API and engine refuse to start with them
+# when FLOWFORGE_ENV=production (see compose.production.yaml for the hardened deployment).
+
+name: flowforge
+
+x-dev-secrets: &dev-secrets
+  FLOWFORGE_ENV: ${FLOWFORGE_ENV:-development}
+  DATABASE_URL: postgres://flowforge:flowforge-dev-password@postgres:5432/flowforge?sslmode=disable
+  REDIS_URL: redis://redis:6379/0
+  # base64("flowforge-dev-key-do-not-use!!!!") — 32 bytes, development only.
+  FLOWFORGE_ENCRYPTION_KEYS: ${FLOWFORGE_ENCRYPTION_KEYS:-dev1:Zmxvd2ZvcmdlLWRldi1rZXktZG8tbm90LXVzZSEhISE=}
+  FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID: ${FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID:-dev1}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  OTEL_RESOURCE_ATTRIBUTES: deployment.environment=development
+
+x-engine: &engine
+  build:
+    context: .
+    dockerfile: services/engine/Dockerfile
+  image: flowforge/engine:dev
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    redis: { condition: service_healthy }
+  networks: [backend]
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flowforge
+      POSTGRES_USER: flowforge
+      POSTGRES_PASSWORD: flowforge-dev-password
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB", "-c", "log_min_duration_statement=500"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowforge -d flowforge"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  redis:
+    image: redis:8.6.10-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    networks: [backend]
+
+  # One-shot schema migration. Services never migrate on startup (ADR-0002).
+  migrate:
+    <<: *engine
+    restart: "no"
+    command: ["migrate", "up"]
+    environment:
+      <<: *dev-secrets
+      MIGRATIONS_DIR: /migrations
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Deterministic HTTP service used by the example workflows, e2e, resilience and load tests.
+  fixtures:
+    <<: *engine
+    command: ["fixtures"]
+    depends_on: {}
+    healthcheck:
+      test: ["CMD", "fixtures", "healthcheck"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  orchestrator:
+    <<: *engine
+    command: ["orchestrator"]
+    environment:
+      <<: *dev-secrets
+      HTTP_ADDR: ":9090"
+      OTEL_SERVICE_NAME: flowforge-orchestrator
+    healthcheck:
+      test: ["CMD", "orchestrator", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *engine
+    command: ["worker"]
+    environment:
+      <<: *dev-secrets
+      HTTP_ADDR: ":9091"
+      OTEL_SERVICE_NAME: flowforge-worker
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-16}
+      # The fixture service lives on the private compose network; allow exactly that hostname.
+      ENGINE_HTTP_ALLOWED_HOSTS: fixtures
+      ENGINE_SMTP_HOST: mailpit
+      ENGINE_SMTP_PORT: "1025"
+      ENGINE_SMTP_FROM: flowforge@localhost
+    healthcheck:
+      test: ["CMD", "worker", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: flowforge/api:dev
+    restart: unless-stopped
+    environment:
+      <<: *dev-secrets
+      PORT: "3000"
+      METRICS_PORT: "9464"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      SESSION_SECRET: ${SESSION_SECRET:-flowforge-development-session-secret-not-for-production}
+      SMTP_URL: smtp://mailpit:1025
+      SMTP_FROM: FlowForge <flowforge@localhost>
+      TRUST_PROXY: "true"
+      FLOWFORGE_SEED_DEMO: ${FLOWFORGE_SEED_DEMO:-true}
+      OTEL_SERVICE_NAME: flowforge-api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: flowforge/web:dev
+    restart: unless-stopped
+    environment:
+      FLOWFORGE_SITE_ADDRESS: ":8080"
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [backend]
+
+  # ---- Optional observability profile (make up-observability) ---------------------------
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    profiles: [observability]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infrastructure/otel/collector.yaml:/etc/otelcol/config.yaml:ro
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--web.enable-otlp-receiver"]
+    volumes:
+      - ./infrastructure/prometheus:/etc/prometheus:ro
+      - promdata:/prometheus
+    ports: ["127.0.0.1:9095:9090"]
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: flowforge-dev-grafana
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [prometheus]
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  promdata: {}
+  grafanadata: {}

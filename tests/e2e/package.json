@@ -1,0 +1,16 @@
+{
+  "name": "@flowforge/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright end-to-end journeys against the running compose stack",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5"
+  }
+}
