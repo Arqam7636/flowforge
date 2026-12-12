@@ -82,6 +82,21 @@ export const NodeExecution = z
   .meta({ id: 'NodeExecution' });
 export type NodeExecution = z.infer<typeof NodeExecution>;
 
+export const ExecutionEdgeState = z
+  .object({ edgeId: z.string(), state: z.enum(['UNRESOLVED', 'ACTIVE', 'INACTIVE']) })
+  .meta({ id: 'ExecutionEdgeState', description: 'Durable edge resolution (which branches were taken).' });
+
+export const ExecutionNodes = z
+  .object({
+    items: z.array(NodeExecution),
+    edges: z.array(ExecutionEdgeState).describe('Edge states are visible to every reader, including viewers without payload access.'),
+  })
+  .meta({ id: 'NodeExecutionList' });
+
+export const StreamQuery = z.object({
+  after: z.coerce.number().int().min(0).optional().describe('Resume after this event sequence (alternative to Last-Event-ID for manual reconnects).'),
+});
+
 export const ExecutionEvent = z
   .object({
     seq: z.number().int(),

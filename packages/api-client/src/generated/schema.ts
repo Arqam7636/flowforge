@@ -996,6 +996,12 @@ export interface components {
                 presentation: components["schemas"]["WorkflowPresentation"];
             };
         };
+        /** @description Durable edge resolution (which branches were taken). */
+        ExecutionEdgeState: {
+            edgeId: string;
+            /** @enum {string} */
+            state: "UNRESOLVED" | "ACTIVE" | "INACTIVE";
+        };
         ExecutionError: {
             code: string;
             message: string;
@@ -1095,6 +1101,8 @@ export interface components {
         };
         NodeExecutionList: {
             items: components["schemas"]["NodeExecution"][];
+            /** @description Edge states are visible to every reader, including viewers without payload access. */
+            edges: components["schemas"]["ExecutionEdgeState"][];
         };
         /** @enum {string} */
         NodeState: "PENDING" | "READY" | "RUNNING" | "RETRY_WAIT" | "WAITING" | "SUCCEEDED" | "FAILED" | "SKIPPED" | "CANCELLED" | "TIMED_OUT" | "OUTCOME_UNKNOWN";
@@ -2996,7 +3004,9 @@ export interface operations {
     };
     streamExecution: {
         parameters: {
-            query?: never;
+            query?: {
+                after?: number;
+            };
             header?: {
                 /** @description Resume after this event sequence number. */
                 "Last-Event-ID"?: string;

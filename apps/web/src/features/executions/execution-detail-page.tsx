@@ -257,8 +257,9 @@ export function ExecutionDetailPage() {
     if (!detail.data) return {};
     const info: Record<string, { state: Schemas['NodeState']; output?: unknown }> = {};
     for (const [id, r] of Object.entries(runtime)) info[id] = { state: r.state, output: nodeById.get(id)?.output };
-    return computeEdgeStates(detail.data.version.definition as unknown as WorkflowDefinition, info);
-  }, [detail.data, runtime, nodeById]);
+    const durable = Object.fromEntries((nodes.data?.edges ?? []).map((e) => [e.edgeId, e.state]));
+    return computeEdgeStates(detail.data.version.definition as unknown as WorkflowDefinition, info, durable);
+  }, [detail.data, runtime, nodeById, nodes.data]);
 
   const cancel = useMutation({
     mutationFn: () => unwrap(api.POST('/workspaces/{workspaceId}/executions/{executionId}/cancel', { params: { path: { workspaceId, executionId } } })),

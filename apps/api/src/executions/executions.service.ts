@@ -390,6 +390,10 @@ export class ExecutionsService {
         .execute(sql`SELECT node_execution_id, attempt, status, worker_id, error_class, error, started_at, finished_at
         FROM node_attempts WHERE execution_id = ${executionId} ORDER BY node_id, attempt`)
     ).rows as Row[];
+    const edges = (
+      await this.database.db
+        .execute(sql`SELECT edge_id, state FROM execution_edges WHERE execution_id = ${executionId} ORDER BY edge_id`)
+    ).rows as Row[];
     const byNode = new Map<string, Row[]>();
     for (const a of attempts) {
       const list = byNode.get(a.node_execution_id as string) ?? [];
@@ -434,6 +438,10 @@ export class ExecutionsService {
           }),
         };
       }),
+      edges: edges.map((e) => ({
+        edgeId: e.edge_id as string,
+        state: e.state as 'UNRESOLVED' | 'ACTIVE' | 'INACTIVE',
+      })),
     };
   }
 
