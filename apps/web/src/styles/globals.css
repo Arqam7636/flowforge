@@ -1,0 +1,200 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Principle: chroma carries meaning. Neutrals are cool "steel"; the single accent
+ * (cobalt) marks selection, focus, primary actions and work that is running. Every other hue is
+ * reserved for an execution outcome and is always paired with an icon and a text label.
+ */
+:root {
+  --background: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --border: #dbdfe6;
+  --border-strong: #c0c7d1;
+  --foreground: #161a21;
+  --muted-foreground: #586172;
+  --accent: #2b4fc7;
+  --accent-hover: #2442a8;
+  --accent-foreground: #ffffff;
+  --accent-soft: #e7ecfb;
+  --ring: #2b4fc7;
+
+  --success: #1d7438;
+  --success-soft: #e3f2e7;
+  --danger: #be2f29;
+  --danger-soft: #fbe8e6;
+  --warning: #9a5a00;
+  --warning-soft: #faefd9;
+  --waiting: #0d6a84;
+  --waiting-soft: #dff2f6;
+  --unknown: #8434b0;
+  --unknown-soft: #f3e7fa;
+  --neutral: #687385;
+  --neutral-soft: #eceef2;
+
+  --canvas-dot: #c9ced7;
+  --shadow-overlay: 0 8px 28px rgb(18 24 38 / 0.14), 0 1px 3px rgb(18 24 38 / 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0d1015;
+  --surface: #14181f;
+  --surface-2: #1b2029;
+  --border: #262c37;
+  --border-strong: #374050;
+  --foreground: #e4e7ec;
+  --muted-foreground: #98a1af;
+  --accent: #809bff;
+  --accent-hover: #9bb0ff;
+  --accent-foreground: #0d1015;
+  --accent-soft: #1b2440;
+  --ring: #809bff;
+
+  --success: #57c27c;
+  --success-soft: #142a1c;
+  --danger: #f07a72;
+  --danger-soft: #331a19;
+  --warning: #e3a84b;
+  --warning-soft: #2e2412;
+  --waiting: #57c3da;
+  --waiting-soft: #10272d;
+  --unknown: #c993ef;
+  --unknown-soft: #2a1b35;
+  --neutral: #8c96a5;
+  --neutral-soft: #1d222b;
+
+  --canvas-dot: #2c3340;
+  --shadow-overlay: 0 10px 30px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-waiting: var(--waiting);
+  --color-waiting-soft: var(--waiting-soft);
+  --color-unknown: var(--unknown);
+  --color-unknown-soft: var(--unknown-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-overlay: var(--shadow-overlay);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    font-size: 14px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    font-feature-settings: 'tnum' 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Tabular figures wherever numbers are compared in columns. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- React Flow integration ---------------------------------------------------------- */
+.react-flow {
+  --xy-background-color: var(--background);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-connectionline-stroke: var(--accent);
+  --xy-minimap-background-color: var(--surface);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--background) 70%, transparent);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--surface-2);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-selection-background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  --xy-selection-border: 1px dashed var(--accent);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+}
+.react-flow__handle.connectingto,
+.react-flow__handle:hover {
+  border-color: var(--accent);
+}
+.react-flow__edge.inactive path {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+.react-flow__edge.active path {
+  stroke: var(--success);
+  stroke-width: 2;
+}
+.react-flow__edge.running path {
+  stroke: var(--accent);
+  stroke-dasharray: 6 4;
+  animation: ff-dash 0.8s linear infinite;
+}
+@keyframes ff-dash {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
