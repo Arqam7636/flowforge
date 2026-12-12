@@ -99,7 +99,7 @@ verify: format-check lint typecheck test vet test-race contracts-check ## Core c
 	@echo "verify: all core checks passed"
 
 # ---- Slower suites ---------------------------------------------------------------------
-.PHONY: test-integration test-e2e test-resilience benchmark security-scan build verify-release coverage
+.PHONY: test-integration test-e2e test-resilience benchmark security-scan build verify-release coverage backup-restore-drill
 test-integration: ## Go + API integration tests against real Postgres/Redis (Testcontainers)
 	cd $(ENGINE_DIR) && go test $(GO_TEST_FLAGS) -tags integration -timeout 20m ./...
 	pnpm --filter @flowforge/api test:integration
@@ -116,6 +116,9 @@ test-resilience: ## Fault-injection scenarios against the compose stack
 benchmark: ## Go benchmarks + k6 load scenarios (see docs/testing/performance.md)
 	cd $(ENGINE_DIR) && go test -run '^$$' -bench . -benchmem ./...
 	bash tests/load/run.sh
+
+backup-restore-drill: ## DESTRUCTIVE to local dev data: back up, delete marker data, restore, verify
+	node scripts/backup-restore-drill.mjs
 
 coverage: ## Measure coverage (Go + TS) into ./coverage
 	bash scripts/coverage.sh

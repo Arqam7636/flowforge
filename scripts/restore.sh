@@ -10,7 +10,7 @@ DUMP=${1:?usage: scripts/restore.sh <backup.dump> [compose-file]}
 COMPOSE_FILE=${2:-compose.yaml}
 ENV_ARGS=()
 [[ -f .env.production && "$COMPOSE_FILE" == "compose.production.yaml" ]] && ENV_ARGS=(--env-file .env.production)
-dc() { docker compose -f "$COMPOSE_FILE" "${ENV_ARGS[@]}" "$@"; }
+dc() { docker compose -f "$COMPOSE_FILE" ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} "$@"; }
 
 [[ -f "$DUMP.sha256" ]] && shasum -a 256 -c "$DUMP.sha256"
 if [[ "${FLOWFORGE_RESTORE_CONFIRM:-}" != "yes" ]]; then

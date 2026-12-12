@@ -192,6 +192,12 @@ services:
     ports: ['127.0.0.1:8080:8080']
     depends_on:
       api: { condition: service_healthy }
+    healthcheck:
+      # Caddy is listening and serving the SPA (the API has its own health check).
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 3s
+      timeout: 3s
+      retries: 20
     networks: [backend]
 
   # ---- Optional observability profile (make up-observability) ---------------------------

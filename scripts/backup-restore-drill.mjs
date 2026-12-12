@@ -15,8 +15,16 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
-const sh = (cmd, env = {}) => execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, ...env } }).trim();
-const sql = (q) => sh(`docker compose exec -T postgres psql -U flowforge -d flowforge -At -c "${q.replace(/"/g, '\\"')}"`);
+const sh = (cmd, env = {}) =>
+  execSync(cmd, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    env: { ...process.env, ...env },
+  }).trim();
+const sql = (q) =>
+  sh(
+    `docker compose exec -T postgres psql -U flowforge -d flowforge -At -c "${q.replace(/"/g, '\\"')}"`,
+  );
 const log = (m) => console.log(`[drill] ${m}`);
 
 class Client {
@@ -25,7 +33,12 @@ class Client {
   async req(method, path, body, headers = {}) {
     const res = await fetch(`${BASE}/api/v1${path}`, {
       method,
-      headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(this.cookie ? { cookie: this.cookie } : {}), ...(method !== 'GET' ? { 'x-csrf-token': this.csrf, origin: BASE } : {}), ...headers },
+      headers: {
+        ...(body ? { 'content-type': 'application/json' } : {}),
+        ...(this.cookie ? { cookie: this.cookie } : {}),
+        ...(method !== 'GET' ? { 'x-csrf-token': this.csrf, origin: BASE } : {}),
+        ...headers,
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     for (const c of res.headers.getSetCookie()) this.cookie = c.split(';')[0];
@@ -52,16 +65,40 @@ c.csrf = me.csrfToken;
 const ws = me.workspaces[0].id;
 const wf = await c.req('POST', `/workspaces/${ws}/workflows`, {
   name: 'Drill marker',
-  definition: { schemaVersion: 1, nodes: [{ id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} }, { id: 'note', type: 'log', typeVersion: 1, config: { message: 'drill {{ $trigger.body.n }}' } }], edges: [{ id: 'e1', source: 'trigger', target: 'note', sourceHandle: 'out', targetHandle: 'in' }] },
+  definition: {
+    schemaVersion: 1,
+    nodes: [
+      { id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} },
+      {
+        id: 'note',
+        type: 'log',
+        typeVersion: 1,
+        config: { message: 'drill {{ $trigger.body.n }}' },
+      },
+    ],
+    edges: [
+      { id: 'e1', source: 'trigger', target: 'note', sourceHandle: 'out', targetHandle: 'in' },
+    ],
+  },
 });
-await c.req('POST', `/workspaces/${ws}/workflows/${wf.id}/publish`, { revision: wf.draft.revision });
-const ex = await c.req('POST', `/workspaces/${ws}/workflows/${wf.id}/executions`, { input: { n: 1 } }, { 'idempotency-key': randomUUID() });
+await c.req('POST', `/workspaces/${ws}/workflows/${wf.id}/publish`, {
+  revision: wf.draft.revision,
+});
+const ex = await c.req(
+  'POST',
+  `/workspaces/${ws}/workflows/${wf.id}/executions`,
+  { input: { n: 1 } },
+  { 'idempotency-key': randomUUID() },
+);
 const before = await waitTerminal(c, ws, ex.id);
 log(`marker created: workspace ${ws}, execution ${ex.id} ${before.status}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'flowforge-drill-'));
 sh(`bash scripts/backup.sh compose.yaml ${dir}`);
-const dump = join(dir, readdirSync(dir).find((f) => f.endsWith('.dump')));
+const dump = join(
+  dir,
+  readdirSync(dir).find((f) => f.endsWith('.dump')),
+);
 log(`backup written: ${dump}`);
 
 sql(`DELETE FROM workspaces WHERE id = '${ws}'`);
@@ -71,15 +108,32 @@ log('marker workspace deleted (simulated data loss)');
 
 sh(`bash scripts/restore.sh ${dump} compose.yaml`, { FLOWFORGE_RESTORE_CONFIRM: 'yes' });
 log('restore finished');
+// Wait until the proxy and API serve requests again.
+for (let i = 0; i < 60; i++) {
+  try {
+    if ((await fetch(`${BASE}/api/v1/auth/me`)).status === 401) break;
+  } catch {
+    /* not listening yet */
+  }
+  await new Promise((r) => setTimeout(r, 1000));
+}
 
 const c2 = new Client();
 const me2 = await c2.req('POST', '/auth/login', { email, password });
 c2.csrf = me2.csrfToken;
 const restoredWf = await c2.req('GET', `/workspaces/${ws}/workflows/${wf.id}`);
 const restoredEx = await c2.req('GET', `/workspaces/${ws}/executions/${ex.id}`);
-if (restoredWf.latestVersion !== 1 || restoredEx.status !== before.status) throw new Error('restored data does not match');
-const ex2 = await c2.req('POST', `/workspaces/${ws}/workflows/${wf.id}/executions`, { input: { n: 2 } }, { 'idempotency-key': randomUUID() });
+if (restoredWf.latestVersion !== 1 || restoredEx.status !== before.status)
+  throw new Error('restored data does not match');
+const ex2 = await c2.req(
+  'POST',
+  `/workspaces/${ws}/workflows/${wf.id}/executions`,
+  { input: { n: 2 } },
+  { 'idempotency-key': randomUUID() },
+);
 const after = await waitTerminal(c2, ws, ex2.id);
 if (after.status !== 'SUCCEEDED') throw new Error(`post-restore execution ${after.status}`);
-log(`verified: login OK, workflow v${restoredWf.latestVersion} and execution ${restoredEx.status} restored, new execution ${after.status}`);
+log(
+  `verified: login OK, workflow v${restoredWf.latestVersion} and execution ${restoredEx.status} restored, new execution ${after.status}`,
+);
 console.log('backup-restore drill: PASSED');

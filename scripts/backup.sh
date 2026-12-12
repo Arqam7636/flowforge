@@ -12,9 +12,9 @@ ENV_ARGS=()
 mkdir -p "$OUT_DIR"
 ts=$(date -u +%Y%m%dT%H%M%SZ)
 file="$OUT_DIR/flowforge-$ts.dump"
-docker compose -f "$COMPOSE_FILE" "${ENV_ARGS[@]}" exec -T postgres \
+docker compose -f "$COMPOSE_FILE" ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} exec -T postgres \
   pg_dump -U flowforge -d flowforge --format=custom --no-owner --no-privileges > "$file"
 # Verify the archive is readable before declaring success.
-docker compose -f "$COMPOSE_FILE" "${ENV_ARGS[@]}" exec -T postgres pg_restore --list < "$file" > /dev/null
+docker compose -f "$COMPOSE_FILE" ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} exec -T postgres pg_restore --list < "$file" > /dev/null
 shasum -a 256 "$file" > "$file.sha256"
 echo "backup written: $file ($(du -h "$file" | cut -f1))"
