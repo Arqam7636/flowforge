@@ -1,0 +1,70 @@
+{
+  "format": "flowforge.workflow",
+  "exportVersion": 1,
+  "name": "Durable timer",
+  "description": "Waits 30 seconds using a durable timer stored in PostgreSQL, then logs. Restart the orchestrator during the wait to see the timer survive.",
+  "definition": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "type": "manual_trigger",
+        "typeVersion": 1,
+        "config": {},
+        "name": "Start"
+      },
+      {
+        "id": "wait",
+        "type": "delay",
+        "typeVersion": 1,
+        "config": {
+          "durationMs": 30000
+        },
+        "name": "Wait 30 s"
+      },
+      {
+        "id": "log",
+        "type": "log",
+        "typeVersion": 1,
+        "config": {
+          "level": "info",
+          "message": "Resumed after {{ $nodes.wait.output.delayedMs }} ms"
+        },
+        "name": "Log resume"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "start",
+        "target": "wait",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e2",
+        "source": "wait",
+        "target": "log",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      }
+    ]
+  },
+  "presentation": {
+    "nodes": {
+      "start": {
+        "x": 60,
+        "y": 200
+      },
+      "wait": {
+        "x": 300,
+        "y": 200
+      },
+      "log": {
+        "x": 540,
+        "y": 200
+      }
+    }
+  },
+  "requiredCredentials": []
+}

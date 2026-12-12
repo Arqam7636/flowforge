@@ -1,0 +1,127 @@
+{
+  "format": "flowforge.workflow",
+  "exportVersion": 1,
+  "name": "Scheduled health check",
+  "description": "Every 15 minutes (Europe/London) check a service; log when healthy, email the on-call address when not. Demonstrates scheduling, timezones, branching and notifications (Mailpit in development).",
+  "definition": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "schedule",
+        "type": "schedule_trigger",
+        "typeVersion": 1,
+        "config": {
+          "cron": "*/15 * * * *",
+          "timezone": "Europe/London",
+          "missedRunPolicy": "skip"
+        },
+        "name": "Every 15 minutes"
+      },
+      {
+        "id": "probe",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/status/200"
+        },
+        "name": "Probe service",
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "initialDelayMs": 1000,
+          "maxDelayMs": 5000
+        },
+        "timeoutMs": 5000
+      },
+      {
+        "id": "healthy",
+        "type": "condition",
+        "typeVersion": 1,
+        "config": {
+          "condition": {
+            "left": "{{ $nodes.probe.output.status }}",
+            "op": "eq",
+            "right": 200
+          }
+        },
+        "name": "Healthy?"
+      },
+      {
+        "id": "log_ok",
+        "type": "log",
+        "typeVersion": 1,
+        "config": {
+          "level": "info",
+          "message": "Service healthy at {{ $trigger.scheduledFor }}"
+        },
+        "name": "Log healthy"
+      },
+      {
+        "id": "alert",
+        "type": "email_notification",
+        "typeVersion": 1,
+        "config": {
+          "to": ["oncall@example.com"],
+          "subject": "Health check failed",
+          "text": "The probe returned {{ $nodes.probe.output.status }} at {{ $trigger.scheduledFor }}."
+        },
+        "name": "Email on-call"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "schedule",
+        "target": "probe",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e2",
+        "source": "probe",
+        "target": "healthy",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e3",
+        "source": "healthy",
+        "target": "log_ok",
+        "sourceHandle": "true",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e4",
+        "source": "healthy",
+        "target": "alert",
+        "sourceHandle": "false",
+        "targetHandle": "in"
+      }
+    ]
+  },
+  "presentation": {
+    "nodes": {
+      "schedule": {
+        "x": 60,
+        "y": 200
+      },
+      "probe": {
+        "x": 300,
+        "y": 200
+      },
+      "healthy": {
+        "x": 540,
+        "y": 200
+      },
+      "log_ok": {
+        "x": 800,
+        "y": 120
+      },
+      "alert": {
+        "x": 800,
+        "y": 300
+      }
+    }
+  },
+  "requiredCredentials": []
+}

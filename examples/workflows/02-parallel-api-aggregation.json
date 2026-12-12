@@ -1,0 +1,157 @@
+{
+  "format": "flowforge.workflow",
+  "exportVersion": 1,
+  "name": "Parallel API aggregation",
+  "description": "Three independent HTTP requests run concurrently, a Merge node waits for all branches, and a Transform builds one deterministic result.",
+  "definition": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "type": "manual_trigger",
+        "typeVersion": 1,
+        "config": {},
+        "name": "Start"
+      },
+      {
+        "id": "fetch_a",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/a"
+        },
+        "name": "Service A",
+        "timeoutMs": 10000
+      },
+      {
+        "id": "fetch_b",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/b"
+        },
+        "name": "Service B",
+        "timeoutMs": 10000
+      },
+      {
+        "id": "fetch_c",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/c"
+        },
+        "name": "Service C",
+        "timeoutMs": 10000
+      },
+      {
+        "id": "join",
+        "type": "merge",
+        "typeVersion": 1,
+        "config": {},
+        "name": "Join results"
+      },
+      {
+        "id": "summarize",
+        "type": "transform",
+        "typeVersion": 1,
+        "config": {
+          "output": {
+            "a": "{{ $nodes.fetch_a.output.body }}",
+            "b": "{{ $nodes.fetch_b.output.body }}",
+            "c": "{{ $nodes.fetch_c.output.body }}",
+            "branchCount": {
+              "$length": "{{ $nodes.join.output.branches }}"
+            }
+          }
+        },
+        "name": "Summarize"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "start",
+        "target": "fetch_a",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e2",
+        "source": "start",
+        "target": "fetch_b",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e3",
+        "source": "start",
+        "target": "fetch_c",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e4",
+        "source": "fetch_a",
+        "target": "join",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e5",
+        "source": "fetch_b",
+        "target": "join",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e6",
+        "source": "fetch_c",
+        "target": "join",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e7",
+        "source": "join",
+        "target": "summarize",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      }
+    ],
+    "settings": {
+      "maxParallelNodes": 3
+    }
+  },
+  "presentation": {
+    "nodes": {
+      "start": {
+        "x": 60,
+        "y": 200
+      },
+      "fetch_a": {
+        "x": 320,
+        "y": 60
+      },
+      "fetch_b": {
+        "x": 320,
+        "y": 200
+      },
+      "fetch_c": {
+        "x": 320,
+        "y": 340
+      },
+      "join": {
+        "x": 580,
+        "y": 200
+      },
+      "summarize": {
+        "x": 820,
+        "y": 200
+      }
+    }
+  },
+  "requiredCredentials": []
+}

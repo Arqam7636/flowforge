@@ -1,0 +1,102 @@
+{
+  "format": "flowforge.workflow",
+  "exportVersion": 1,
+  "name": "Failure and recovery",
+  "description": "Calls a deterministic flaky endpoint that fails twice with 503 + Retry-After before succeeding. The retry policy (exponential backoff with jitter) records every attempt. Use a new `key` input for each fresh demonstration.",
+  "definition": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "type": "manual_trigger",
+        "typeVersion": 1,
+        "config": {},
+        "name": "Start"
+      },
+      {
+        "id": "flaky",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/flaky?key={{ $trigger.body.key ?? \"demo\" }}&failures={{ $trigger.body.failures ?? 2 }}"
+        },
+        "name": "Flaky service",
+        "retryPolicy": {
+          "maxAttempts": 4,
+          "initialDelayMs": 500,
+          "maxDelayMs": 4000,
+          "backoffMultiplier": 2,
+          "jitter": "full"
+        },
+        "timeoutMs": 5000
+      },
+      {
+        "id": "shape",
+        "type": "transform",
+        "typeVersion": 1,
+        "config": {
+          "output": {
+            "status": "{{ $nodes.flaky.output.status }}",
+            "body": "{{ $nodes.flaky.output.body }}"
+          }
+        },
+        "name": "Shape result"
+      },
+      {
+        "id": "log",
+        "type": "log",
+        "typeVersion": 1,
+        "config": {
+          "level": "info",
+          "message": "Recovered with status {{ $nodes.shape.output.status }}"
+        },
+        "name": "Log result"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "start",
+        "target": "flaky",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e2",
+        "source": "flaky",
+        "target": "shape",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e3",
+        "source": "shape",
+        "target": "log",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      }
+    ]
+  },
+  "presentation": {
+    "nodes": {
+      "start": {
+        "x": 60,
+        "y": 200
+      },
+      "flaky": {
+        "x": 300,
+        "y": 200
+      },
+      "shape": {
+        "x": 540,
+        "y": 200
+      },
+      "log": {
+        "x": 780,
+        "y": 200
+      }
+    }
+  },
+  "requiredCredentials": []
+}

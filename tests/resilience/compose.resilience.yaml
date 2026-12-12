@@ -1,0 +1,23 @@
+# Overlay used by tests/resilience/run.mjs: shortens leases and recovery intervals so fault
+# scenarios complete in seconds instead of minutes, exposes the fixture service on localhost so
+# the suite can read side-effect counters, and passes fault-injection settings through.
+# Development/test only — the engine refuses ENGINE_FAULT_INJECTION in production.
+x-fast: &fast
+  ENGINE_LEASE_DURATION: 6s
+  ENGINE_HEARTBEAT_INTERVAL: 2s
+  ENGINE_RECONCILE_INTERVAL: 1s
+  ENGINE_REDISPATCH_AFTER: 3s
+  ENGINE_TIMER_INTERVAL: 250ms
+  ENGINE_STALL_AFTER: 5s
+
+services:
+  orchestrator:
+    environment:
+      <<: *fast
+      ENGINE_FAULT_INJECTION: ${ORCH_FAULT_INJECTION:-}
+  worker:
+    environment:
+      <<: *fast
+      ENGINE_FAULT_INJECTION: ${WORKER_FAULT_INJECTION:-}
+  fixtures:
+    ports: ["127.0.0.1:8085:8085"]

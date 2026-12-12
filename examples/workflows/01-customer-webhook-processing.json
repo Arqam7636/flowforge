@@ -1,0 +1,149 @@
+{
+  "format": "flowforge.workflow",
+  "exportVersion": 1,
+  "name": "Customer webhook processing",
+  "description": "Signed webhook \u2192 extract fields \u2192 branch on customer tier \u2192 enrich from the customer API \u2192 log. Demonstrates webhook authentication, input extraction, conditional branching and an external call.",
+  "definition": {
+    "schemaVersion": 1,
+    "nodes": [
+      {
+        "id": "webhook",
+        "type": "webhook_trigger",
+        "typeVersion": 1,
+        "config": {},
+        "name": "Customer event"
+      },
+      {
+        "id": "extract",
+        "type": "transform",
+        "typeVersion": 1,
+        "config": {
+          "output": {
+            "customerId": "{{ $trigger.body.customerId }}",
+            "event": {
+              "$lower": "{{ $trigger.body.event ?? \"unknown\" }}"
+            },
+            "tier": "{{ $trigger.body.tier ?? \"standard\" }}"
+          }
+        },
+        "name": "Extract fields"
+      },
+      {
+        "id": "is_premium",
+        "type": "condition",
+        "typeVersion": 1,
+        "config": {
+          "condition": {
+            "left": "{{ $nodes.extract.output.tier }}",
+            "op": "eq",
+            "right": "premium"
+          }
+        },
+        "name": "Premium customer?"
+      },
+      {
+        "id": "fetch_customer",
+        "type": "http_request",
+        "typeVersion": 1,
+        "config": {
+          "method": "GET",
+          "url": "http://fixtures:8085/customers/{{ $nodes.extract.output.customerId }}",
+          "responseFormat": "json"
+        },
+        "name": "Fetch customer",
+        "retryPolicy": {
+          "maxAttempts": 3,
+          "initialDelayMs": 500,
+          "maxDelayMs": 5000
+        },
+        "timeoutMs": 10000
+      },
+      {
+        "id": "log_premium",
+        "type": "log",
+        "typeVersion": 1,
+        "config": {
+          "level": "info",
+          "message": "Premium {{ $nodes.extract.output.event }} for {{ $nodes.fetch_customer.output.body.email ?? \"unknown\" }}"
+        },
+        "name": "Log premium event"
+      },
+      {
+        "id": "log_standard",
+        "type": "log",
+        "typeVersion": 1,
+        "config": {
+          "level": "info",
+          "message": "Standard {{ $nodes.extract.output.event }} for customer {{ $nodes.extract.output.customerId }}"
+        },
+        "name": "Log standard event"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "webhook",
+        "target": "extract",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e2",
+        "source": "extract",
+        "target": "is_premium",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e3",
+        "source": "is_premium",
+        "target": "fetch_customer",
+        "sourceHandle": "true",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e4",
+        "source": "fetch_customer",
+        "target": "log_premium",
+        "sourceHandle": "out",
+        "targetHandle": "in"
+      },
+      {
+        "id": "e5",
+        "source": "is_premium",
+        "target": "log_standard",
+        "sourceHandle": "false",
+        "targetHandle": "in"
+      }
+    ]
+  },
+  "presentation": {
+    "nodes": {
+      "webhook": {
+        "x": 60,
+        "y": 200
+      },
+      "extract": {
+        "x": 300,
+        "y": 200
+      },
+      "is_premium": {
+        "x": 540,
+        "y": 200
+      },
+      "fetch_customer": {
+        "x": 800,
+        "y": 120
+      },
+      "log_premium": {
+        "x": 1060,
+        "y": 120
+      },
+      "log_standard": {
+        "x": 800,
+        "y": 300
+      }
+    }
+  },
+  "requiredCredentials": []
+}
