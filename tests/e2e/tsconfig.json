@@ -5,7 +5,8 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
     "module": "ESNext",
-    "moduleResolution": "Bundler"
+    "moduleResolution": "Bundler",
+    "declaration": false
   },
   "include": ["**/*.ts"]
 }
