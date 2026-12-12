@@ -89,6 +89,7 @@ stateDiagram-v2
     READY --> RUNNING: worker claim (fencing_token+1)
     READY --> WAITING: delay node scheduled
     READY --> CANCELLED: execution stopping
+    READY --> FAILED: rejected by deployment policy (e.g. demo delay cap)
     RUNNING --> SUCCEEDED
     RUNNING --> FAILED
     RUNNING --> TIMED_OUT
@@ -100,6 +101,10 @@ stateDiagram-v2
     WAITING --> SUCCEEDED: wake-up time reached
     WAITING --> CANCELLED
 ```
+
+A transaction may move a node through several states in memory (e.g. `PENDING → READY →
+WAITING` for a delay node); the orchestrator persists each hop in order, so every write is a
+legal edge of the trigger-enforced state machine.
 
 Terminal rows are immutable (`output`, `error`, `finished_at`, `attempt` cannot change), and the
 fencing token can only increase. Both are enforced by the `node_executions_guard_transition`
@@ -136,8 +141,11 @@ Lock ordering when more than one execution is touched (reconciliation batches): 
 executions one at a time, each in its own transaction. Batch scans use
 `FOR UPDATE SKIP LOCKED` so replicas partition work instead of blocking each other.
 
-All time comparisons for leases, timers, deadlines and schedules use the database clock
-(`now()`), never the process clock.
+All time comparisons for leases, timers, deadlines and schedules use the database clock, never
+the process clock. The engine uses `statement_timestamp()` (not the transaction-start `now()`)
+so that a lease granted late in a transaction is measured from when it was granted; the
+execution lock query returns this timestamp and it is used for every timestamp written in that
+transaction.
 
 ## 6. Messages
 
@@ -182,7 +190,10 @@ always read the durable `execution_events` table.
 4. Insert one `node_executions` row per node and one `execution_edges` row per edge
    (`ON CONFLICT DO NOTHING`, so a partially-applied earlier attempt cannot duplicate rows — it
    cannot exist anyway because this is one transaction).
-5. Trigger node → `SUCCEEDED` with output = trigger payload (see `expressions.md §2`).
+5. Trigger node → `SUCCEEDED` with output = `executions.trigger_input` **verbatim**. Producers
+   therefore store the final trigger payload shape (see `expressions.md §2`): manual
+   `{"body": <input>}`, webhook `{"body", "headers", "query", "receivedAt"}`, schedule
+   `{"body": {}, "scheduledFor", "firedAt"}`.
 6. `QUEUED → RUNNING`, `started_at = now()`, `deadline_at = now() + settings.timeoutMs`
    (default 24 h).
 7. Run `advance` logic in the same transaction; emit events.
@@ -237,7 +248,7 @@ Recovers from lost messages and crashed processes without trusting Redis:
 
 | Condition                                                                 | Action |
 | ------------------------------------------------------------------------- | ------ |
-| `QUEUED` for longer than `ENGINE_REDISPATCH_AFTER` (default 10 s)         | insert outbox `execution.start` |
+| `QUEUED` for longer than `ENGINE_REDISPATCH_AFTER` (default 10 s)         | run `start` directly (oldest first; a no-op while limits are reached) |
 | `READY` with `dispatched_at < now() - ENGINE_REDISPATCH_AFTER`            | re-insert outbox `node.dispatch`, bump `dispatched_at` |
 | `RUNNING` node with `lease_expires_at < now()`                            | lease recovery (§8.3) |
 | `RUNNING`/`CANCELLING` execution with unpropagated terminal nodes, or `last_progress_at` older than `ENGINE_STALL_AFTER` (default 30 s) | insert outbox `execution.advance` |
@@ -268,7 +279,14 @@ plus an `INSERT node_attempts (status='RUNNING')` and a `node.started` event. Ze
 message is a duplicate or obsolete: **ack without executing**. Before claiming, the worker also
 enforces `ENGINE_WORKSPACE_MAX_RUNNING_NODES` by counting `RUNNING` nodes for the workspace
 inside the same transaction; if over the limit it does not claim, does not ack, and lets the
-message be redelivered after backoff (the reconciler also redispatches).
+message be redelivered: it stays pending and is reclaimed with `XAUTOCLAIM` after
+`ENGINE_CLAIM_IDLE` (default 60 s); the reconciler also redispatches READY nodes. Messages
+delivered more than `ENGINE_MAX_DELIVERIES` times, and messages that fail schema validation, are
+written to `queue_dead_letters` and acknowledged.
+
+Worker shutdown: on SIGTERM a worker stops reading, lets in-flight attempts finish for
+`ENGINE_SHUTDOWN_GRACE`, then abandons the rest without acknowledging; their leases expire and
+the reconciler resolves them (§8.3 lease recovery).
 
 ### 8.2 Execute
 

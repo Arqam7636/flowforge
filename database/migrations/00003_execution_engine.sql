@@ -220,7 +220,7 @@ CREATE FUNCTION node_state_transition_allowed(from_state text, to_state text)
 RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
     SELECT from_state = to_state OR (from_state, to_state) IN (
         ('PENDING', 'READY'), ('PENDING', 'SUCCEEDED'), ('PENDING', 'SKIPPED'), ('PENDING', 'CANCELLED'),
-        ('READY', 'RUNNING'), ('READY', 'WAITING'), ('READY', 'CANCELLED'),
+        ('READY', 'RUNNING'), ('READY', 'WAITING'), ('READY', 'CANCELLED'), ('READY', 'FAILED'),
         ('RUNNING', 'SUCCEEDED'), ('RUNNING', 'FAILED'), ('RUNNING', 'RETRY_WAIT'), ('RUNNING', 'TIMED_OUT'),
         ('RUNNING', 'CANCELLED'), ('RUNNING', 'OUTCOME_UNKNOWN'),
         ('RETRY_WAIT', 'READY'), ('RETRY_WAIT', 'CANCELLED'),

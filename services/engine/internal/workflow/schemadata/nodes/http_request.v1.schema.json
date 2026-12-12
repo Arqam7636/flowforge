@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/http_request.v1.schema.json",
+  "title": "HTTP Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["method", "url"],
+  "properties": {
+    "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+    "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "headers": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$" },
+          "value": { "type": "string", "maxLength": 4096 }
+        }
+      }
+    },
+    "query": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "value": { "type": "string", "maxLength": 4096 }
+        }
+      }
+    },
+    "body": { "description": "JSON value expression; sent as application/json. Not allowed for GET." },
+    "credentialId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+    "credentialPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only used for api_key credentials: where to place the key.",
+      "required": ["in", "name"],
+      "properties": {
+        "in": { "enum": ["header", "query"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 }
+      }
+    },
+    "responseFormat": { "enum": ["auto", "json", "text"] },
+    "maxResponseBytes": { "type": "integer", "minimum": 1024, "maximum": 5242880 },
+    "idempotent": {
+      "type": "boolean",
+      "description": "Whether repeating this request is safe. Defaults to true for GET/PUT/DELETE and false for POST/PATCH. Non-idempotent requests with ambiguous outcomes become OUTCOME_UNKNOWN instead of being retried."
+    },
+    "sendIdempotencyKey": {
+      "type": "boolean",
+      "description": "Send a stable Idempotency-Key header derived from the logical node execution so that cooperating servers can deduplicate retries."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/nodes/webhook_trigger.v1.schema.json",
+  "title": "Webhook Trigger v1",
+  "description": "The endpoint and its signing secret are provisioned when the workflow is published; secrets never appear in the definition.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

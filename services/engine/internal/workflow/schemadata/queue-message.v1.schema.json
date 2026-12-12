@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flowforge.invalid/schemas/workflow/v1/queue-message.v1.schema.json",
+  "title": "Queue message v1 (outbox payload and Redis stream field `m`)",
+  "description": "Identifiers and routing metadata only. Producers write this object as the outbox payload; the relay adds `outboxId` before XADD.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "executionId"],
+  "properties": {
+    "v": { "const": 1 },
+    "type": { "enum": ["execution.start", "execution.advance", "execution.cancel", "node.dispatch"] },
+    "executionId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "nodeExecutionId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "attempt": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "outboxId": { "type": "string", "pattern": "^[0-9]{1,19}$" },
+    "traceparent": { "type": "string", "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "node.dispatch" } } }, "then": { "required": ["nodeExecutionId"] } }
+  ]
+}
