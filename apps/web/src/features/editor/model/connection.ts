@@ -29,8 +29,13 @@ function reaches(from: string, to: string, edges: EditorEdge[]): boolean {
  * Editor-side connection rules, mirroring the validator's graph rules so that the canvas cannot
  * produce structurally invalid graphs in the first place. The server re-validates everything.
  */
-export function checkConnection(conn: ConnectionLike, nodes: EditorNode[], edges: EditorEdge[]): ConnectionCheck {
-  if (!conn.source || !conn.target) return { ok: false, reason: 'Drop the connection on a node input.' };
+export function checkConnection(
+  conn: ConnectionLike,
+  nodes: EditorNode[],
+  edges: EditorEdge[],
+): ConnectionCheck {
+  if (!conn.source || !conn.target)
+    return { ok: false, reason: 'Drop the connection on a node input.' };
   if (conn.source === conn.target) return { ok: false, reason: 'A node cannot connect to itself.' };
   const source = nodes.find((n) => n.id === conn.source);
   const target = nodes.find((n) => n.id === conn.target);
@@ -50,14 +55,27 @@ export function checkConnection(conn: ConnectionLike, nodes: EditorNode[], edges
   if (!targetHandle || !targetDef.targetHandles.includes(targetHandle)) {
     return { ok: false, reason: `${targetDef.label} has no "${String(targetHandle)}" input.` };
   }
-  if (edges.some((e) => e.source === conn.source && e.target === conn.target && (e.sourceHandle ?? sourceDef.sourceHandles[0]) === sourceHandle)) {
+  if (
+    edges.some(
+      (e) =>
+        e.source === conn.source &&
+        e.target === conn.target &&
+        (e.sourceHandle ?? sourceDef.sourceHandles[0]) === sourceHandle,
+    )
+  ) {
     return { ok: false, reason: 'These nodes are already connected.' };
   }
   if (!targetDef.multipleInputs && edges.some((e) => e.target === conn.target)) {
-    return { ok: false, reason: `${targetDef.label} accepts one input. Join branches with a Merge node first.` };
+    return {
+      ok: false,
+      reason: `${targetDef.label} accepts one input. Join branches with a Merge node first.`,
+    };
   }
   if (reaches(conn.target, conn.source, edges)) {
-    return { ok: false, reason: 'This connection would create a loop. Workflows must flow in one direction.' };
+    return {
+      ok: false,
+      reason: 'This connection would create a loop. Workflows must flow in one direction.',
+    };
   }
   return { ok: true };
 }

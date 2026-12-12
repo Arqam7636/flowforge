@@ -1,14 +1,43 @@
 import { z } from 'zod';
 import { JsonValue, PageQuery, Timestamp, Uuid } from './common.js';
-import { ExecutionStatus, TriggerType, WorkflowDefinitionBody, WorkflowPresentationBody } from './workflows.js';
+import {
+  ExecutionStatus,
+  TriggerType,
+  WorkflowDefinitionBody,
+  WorkflowPresentationBody,
+} from './workflows.js';
 
 export const NodeState = z
-  .enum(['PENDING', 'READY', 'RUNNING', 'RETRY_WAIT', 'WAITING', 'SUCCEEDED', 'FAILED', 'SKIPPED', 'CANCELLED', 'TIMED_OUT', 'OUTCOME_UNKNOWN'])
+  .enum([
+    'PENDING',
+    'READY',
+    'RUNNING',
+    'RETRY_WAIT',
+    'WAITING',
+    'SUCCEEDED',
+    'FAILED',
+    'SKIPPED',
+    'CANCELLED',
+    'TIMED_OUT',
+    'OUTCOME_UNKNOWN',
+  ])
   .meta({ id: 'NodeState' });
 export type NodeState = z.infer<typeof NodeState>;
 
-export const TERMINAL_EXECUTION_STATUSES = ['SUCCEEDED', 'FAILED', 'CANCELLED', 'TIMED_OUT'] as const;
-export const TERMINAL_NODE_STATES = ['SUCCEEDED', 'FAILED', 'SKIPPED', 'CANCELLED', 'TIMED_OUT', 'OUTCOME_UNKNOWN'] as const;
+export const TERMINAL_EXECUTION_STATUSES = [
+  'SUCCEEDED',
+  'FAILED',
+  'CANCELLED',
+  'TIMED_OUT',
+] as const;
+export const TERMINAL_NODE_STATES = [
+  'SUCCEEDED',
+  'FAILED',
+  'SKIPPED',
+  'CANCELLED',
+  'TIMED_OUT',
+  'OUTCOME_UNKNOWN',
+] as const;
 
 export const ExecutionError = z
   .object({ code: z.string(), message: z.string(), nodeId: z.string().optional() })
@@ -51,7 +80,15 @@ export type ExecutionDetail = z.infer<typeof ExecutionDetail>;
 export const NodeAttempt = z
   .object({
     attempt: z.number().int(),
-    status: z.enum(['RUNNING', 'SUCCEEDED', 'FAILED', 'TIMED_OUT', 'CANCELLED', 'OUTCOME_UNKNOWN', 'ABANDONED']),
+    status: z.enum([
+      'RUNNING',
+      'SUCCEEDED',
+      'FAILED',
+      'TIMED_OUT',
+      'CANCELLED',
+      'OUTCOME_UNKNOWN',
+      'ABANDONED',
+    ]),
     workerId: z.string(),
     errorClass: z.enum(['retryable', 'permanent', 'ambiguous', 'cancelled']).nullable(),
     error: ExecutionError.nullable(),
@@ -74,7 +111,9 @@ export const NodeExecution = z
     finishedAt: Timestamp.nullable(),
     nextAttemptAt: Timestamp.nullable(),
     durationMs: z.number().int().nullable(),
-    output: JsonValue.nullable().describe('Sanitized node output; null when absent or not readable by the caller.'),
+    output: JsonValue.nullable().describe(
+      'Sanitized node output; null when absent or not readable by the caller.',
+    ),
     outputTruncated: z.boolean(),
     error: ExecutionError.nullable(),
     attempts: z.array(NodeAttempt),
@@ -84,17 +123,31 @@ export type NodeExecution = z.infer<typeof NodeExecution>;
 
 export const ExecutionEdgeState = z
   .object({ edgeId: z.string(), state: z.enum(['UNRESOLVED', 'ACTIVE', 'INACTIVE']) })
-  .meta({ id: 'ExecutionEdgeState', description: 'Durable edge resolution (which branches were taken).' });
+  .meta({
+    id: 'ExecutionEdgeState',
+    description: 'Durable edge resolution (which branches were taken).',
+  });
 
 export const ExecutionNodes = z
   .object({
     items: z.array(NodeExecution),
-    edges: z.array(ExecutionEdgeState).describe('Edge states are visible to every reader, including viewers without payload access.'),
+    edges: z
+      .array(ExecutionEdgeState)
+      .describe(
+        'Edge states are visible to every reader, including viewers without payload access.',
+      ),
   })
   .meta({ id: 'NodeExecutionList' });
 
 export const StreamQuery = z.object({
-  after: z.coerce.number().int().min(0).optional().describe('Resume after this event sequence (alternative to Last-Event-ID for manual reconnects).'),
+  after: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      'Resume after this event sequence (alternative to Last-Event-ID for manual reconnects).',
+    ),
 });
 
 export const ExecutionEvent = z
@@ -118,7 +171,12 @@ export const ListExecutionsQuery = PageQuery.extend({
   triggerType: TriggerType.optional(),
   from: Timestamp.optional(),
   to: Timestamp.optional(),
-  search: z.string().trim().max(120).optional().describe('Execution id (or prefix) or workflow name.'),
+  search: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .describe('Execution id (or prefix) or workflow name.'),
 });
 
 export const ListEventsQuery = z.object({

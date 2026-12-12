@@ -7,9 +7,17 @@
   "additionalProperties": false,
   "required": ["to", "subject", "text"],
   "properties": {
-    "to": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "type": "string", "minLength": 3, "maxLength": 320 } },
+    "to": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": { "type": "string", "minLength": 3, "maxLength": 320 }
+    },
     "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
     "text": { "type": "string", "minLength": 1, "maxLength": 20000 },
-    "credentialId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+    "credentialId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
   }
 }

@@ -34,8 +34,13 @@
         }
       }
     },
-    "body": { "description": "JSON value expression; sent as application/json. Not allowed for GET." },
-    "credentialId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+    "body": {
+      "description": "JSON value expression; sent as application/json. Not allowed for GET."
+    },
+    "credentialId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
     "credentialPlacement": {
       "type": "object",
       "additionalProperties": false,

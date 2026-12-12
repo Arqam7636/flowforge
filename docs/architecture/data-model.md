@@ -49,35 +49,35 @@ therefore never point at a parent in another workspace, even if application code
 
 ## Constraints that encode invariants
 
-| Invariant | Mechanism |
-| --------- | --------- |
-| One owner per workspace | partial unique index `workspace_members_single_owner` |
-| Published versions immutable | `workflow_versions_no_update` trigger |
+| Invariant                                                                                  | Mechanism                                                                  |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| One owner per workspace                                                                    | partial unique index `workspace_members_single_owner`                      |
+| Published versions immutable                                                               | `workflow_versions_no_update` trigger                                      |
 | Legal execution / node transitions only; terminal rows immutable; fencing tokens monotonic | `executions_transition_guard`, `node_executions_transition_guard` triggers |
-| `RUNNING` nodes always have a lease | `node_executions_running_lease` check |
-| Waiting nodes always have a wake-up time | `node_executions_wait_time` check |
-| `stop_reason` written once | trigger |
-| One execution per schedule occurrence | PK `(schedule_id, fire_at)` |
-| Webhook delivery accepted once | PK `(endpoint_id, delivery_key)` |
-| Idempotency keys scoped per workspace + operation | PK `(workspace_id, scope, idempotency_key)` |
-| Payload bounds | `pg_column_size` checks on JSONB columns |
+| `RUNNING` nodes always have a lease                                                        | `node_executions_running_lease` check                                      |
+| Waiting nodes always have a wake-up time                                                   | `node_executions_wait_time` check                                          |
+| `stop_reason` written once                                                                 | trigger                                                                    |
+| One execution per schedule occurrence                                                      | PK `(schedule_id, fire_at)`                                                |
+| Webhook delivery accepted once                                                             | PK `(endpoint_id, delivery_key)`                                           |
+| Idempotency keys scoped per workspace + operation                                          | PK `(workspace_id, scope, idempotency_key)`                                |
+| Payload bounds                                                                             | `pg_column_size` checks on JSONB columns                                   |
 
 ## Indexes and query patterns
 
-| Query | Index |
-| ----- | ----- |
-| Execution history by workspace (newest first, cursor) | `executions_workspace_cursor_idx (workspace_id, created_at DESC, id DESC)` |
-| History filtered by workflow | `executions_workflow_cursor_idx` |
-| Status filter / dashboard counts | `executions_workspace_status_idx` |
-| Engine scans of active executions | partial `executions_active_idx`, `executions_deadline_idx`, `executions_queue_expiry_idx` |
-| Due retries / delays | partial `node_executions_timers_idx (next_attempt_at) WHERE state IN (RETRY_WAIT, WAITING)` |
-| Expired leases | partial `node_executions_leases_idx WHERE state = RUNNING` |
-| Undispatched / stale READY nodes | partial `node_executions_ready_idx` |
-| Pending outbox | partial `outbox_events_pending_idx (available_at, id) WHERE published_at IS NULL` |
-| Due schedules | partial `workflow_schedules_due_idx WHERE enabled` |
-| Audit history | `audit_logs_workspace_cursor_idx` |
+| Query                                                 | Index                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Execution history by workspace (newest first, cursor) | `executions_workspace_cursor_idx (workspace_id, created_at DESC, id DESC)`                  |
+| History filtered by workflow                          | `executions_workflow_cursor_idx`                                                            |
+| Status filter / dashboard counts                      | `executions_workspace_status_idx`                                                           |
+| Engine scans of active executions                     | partial `executions_active_idx`, `executions_deadline_idx`, `executions_queue_expiry_idx`   |
+| Due retries / delays                                  | partial `node_executions_timers_idx (next_attempt_at) WHERE state IN (RETRY_WAIT, WAITING)` |
+| Expired leases                                        | partial `node_executions_leases_idx WHERE state = RUNNING`                                  |
+| Undispatched / stale READY nodes                      | partial `node_executions_ready_idx`                                                         |
+| Pending outbox                                        | partial `outbox_events_pending_idx (available_at, id) WHERE published_at IS NULL`           |
+| Due schedules                                         | partial `workflow_schedules_due_idx WHERE enabled`                                          |
+| Audit history                                         | `audit_logs_workspace_cursor_idx`                                                           |
 
-Partial indexes keep engine scans proportional to *active* work, not to history size.
+Partial indexes keep engine scans proportional to _active_ work, not to history size.
 
 ## Pagination
 
@@ -89,27 +89,27 @@ technique.
 
 ## Transactions and locking
 
-* All execution state changes lock the `executions` row first (`FOR UPDATE`), serializing
+- All execution state changes lock the `executions` row first (`FOR UPDATE`), serializing
   writers per execution; see `execution-semantics.md §5`.
-* Draft saves: `UPDATE workflow_drafts … WHERE workflow_id = $1 AND revision = $expected`
+- Draft saves: `UPDATE workflow_drafts … WHERE workflow_id = $1 AND revision = $expected`
   (optimistic). Publishing locks the workflow row (`FOR UPDATE`) to serialize concurrent
   publishes, then inserts version `latest_version + 1`.
-* Engine batch scans use `FOR UPDATE SKIP LOCKED` so replicas share work without blocking.
-* Workspace execution limits: the orchestrator locks the workspace row while counting running
+- Engine batch scans use `FOR UPDATE SKIP LOCKED` so replicas share work without blocking.
+- Workspace execution limits: the orchestrator locks the workspace row while counting running
   executions, so concurrent starts cannot exceed the limit.
 
 ## Retention and deletion
 
-| Data | Policy (defaults, configurable) |
-| ---- | ------------------------------- |
+| Data                                                   | Policy (defaults, configurable)                                                                                   |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Terminal executions (+ nodes, attempts, edges, events) | deleted after `ENGINE_RETENTION_DAYS` (30) by the orchestrator retention job; active executions are never touched |
-| Published outbox rows | deleted after 24 h |
-| Webhook delivery records | deleted after 24 h (well beyond the 5-minute signature window) |
-| Idempotency records | deleted after `expires_at` (24 h) |
-| Expired/revoked sessions, used reset tokens | deleted after 30 days |
-| Audit logs | retained 365 days (`AUDIT_RETENTION_DAYS`) |
-| Credentials | revocation is a soft delete (row kept for audit, unusable); hard delete only with the workspace |
-| Workspaces | deleting a workspace cascades to all its data |
+| Published outbox rows                                  | deleted after 24 h                                                                                                |
+| Webhook delivery records                               | deleted after 24 h (well beyond the 5-minute signature window)                                                    |
+| Idempotency records                                    | deleted after `expires_at` (24 h)                                                                                 |
+| Expired/revoked sessions, used reset tokens            | deleted after 30 days                                                                                             |
+| Audit logs                                             | retained 365 days (`AUDIT_RETENTION_DAYS`)                                                                        |
+| Credentials                                            | revocation is a soft delete (row kept for audit, unusable); hard delete only with the workspace                   |
+| Workspaces                                             | deleting a workspace cascades to all its data                                                                     |
 
 Archival: operators who need longer execution history should export with `pg_dump --table` or
 logical replication before the retention window; built-in archival to object storage is a

@@ -14,10 +14,19 @@ import { qk } from '@/lib/query-keys';
 
 const schema = z.object({ name: z.string().trim().min(1, 'Enter a name.').max(100) });
 
-export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function CreateWorkspaceDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { name: '' } });
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '' },
+  });
   const create = useMutation({
     mutationFn: (body: z.infer<typeof schema>) => unwrap(api.POST('/workspaces', { body })),
     onSuccess: async (ws) => {
@@ -30,8 +39,16 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Create workspace" description="Workspaces isolate workflows, credentials and executions. You will be the owner." size="sm">
-        <form noValidate onSubmit={form.handleSubmit((v) => create.mutate(v))} className="flex flex-col gap-4">
+      <DialogContent
+        title="Create workspace"
+        description="Workspaces isolate workflows, credentials and executions. You will be the owner."
+        size="sm"
+      >
+        <form
+          noValidate
+          onSubmit={form.handleSubmit((v) => create.mutate(v))}
+          className="flex flex-col gap-4"
+        >
           <FormError message={create.isError ? errorMessage(create.error) : null} />
           <Field id="ws-name" label="Name" error={form.formState.errors.name?.message}>
             <Input id="ws-name" autoFocus {...form.register('name')} />

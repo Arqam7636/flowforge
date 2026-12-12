@@ -30,7 +30,9 @@ describe('computeEdgeStates', () => {
   });
 
   it('leaves edges unresolved until the condition output is known', () => {
-    expect(computeEdgeStates(def, { t: { state: 'SUCCEEDED' }, c: { state: 'SUCCEEDED' } })).toEqual({ e1: 'active' });
+    expect(
+      computeEdgeStates(def, { t: { state: 'SUCCEEDED' }, c: { state: 'SUCCEEDED' } }),
+    ).toEqual({ e1: 'active' });
   });
 
   it('deactivates edges out of failed nodes', () => {
@@ -39,8 +41,16 @@ describe('computeEdgeStates', () => {
 
   it('uses durable edge states when payloads are hidden (viewer role)', () => {
     // A viewer cannot read the condition output, so inference alone cannot pick a branch.
-    const nodes = { t: { state: 'SUCCEEDED' as const }, c: { state: 'SUCCEEDED' as const }, b: { state: 'RUNNING' as const } };
+    const nodes = {
+      t: { state: 'SUCCEEDED' as const },
+      c: { state: 'SUCCEEDED' as const },
+      b: { state: 'RUNNING' as const },
+    };
     expect(computeEdgeStates(def, nodes)).toEqual({ e1: 'active' });
-    expect(computeEdgeStates(def, nodes, { e1: 'ACTIVE', e2: 'INACTIVE', e3: 'ACTIVE' })).toEqual({ e1: 'active', e2: 'inactive', e3: 'running' });
+    expect(computeEdgeStates(def, nodes, { e1: 'ACTIVE', e2: 'INACTIVE', e3: 'ACTIVE' })).toEqual({
+      e1: 'active',
+      e2: 'inactive',
+      e3: 'running',
+    });
   });
 });

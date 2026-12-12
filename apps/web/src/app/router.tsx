@@ -40,22 +40,67 @@ export const router = createBrowserRouter([
         ),
         children: [
           { path: '/', element: <HomeRedirect /> },
-          { path: '/invitations/accept', element: page(() => import('@/features/auth/accept-invitation'), 'AcceptInvitationPage') },
-          { path: '/account', element: page(() => import('@/features/account/account-page'), 'AccountPage') },
+          {
+            path: '/invitations/accept',
+            element: page(
+              () => import('@/features/auth/accept-invitation'),
+              'AcceptInvitationPage',
+            ),
+          },
+          {
+            path: '/account',
+            element: page(() => import('@/features/account/account-page'), 'AccountPage'),
+          },
           {
             path: '/w/:workspaceId',
             element: <WorkspaceLayout />,
             errorElement: <RouteErrorPage />,
             children: [
-              { index: true, element: page(() => import('@/features/overview/overview-page'), 'OverviewPage') },
-              { path: 'workflows', element: page(() => import('@/features/workflows/workflows-page'), 'WorkflowsPage') },
-              { path: 'workflows/:workflowId', element: page(() => import('@/features/editor/editor-page'), 'EditorPage') },
-              { path: 'executions', element: page(() => import('@/features/executions/executions-page'), 'ExecutionsPage') },
-              { path: 'executions/:executionId', element: page(() => import('@/features/executions/execution-detail-page'), 'ExecutionDetailPage') },
-              { path: 'credentials', element: page(() => import('@/features/credentials/credentials-page'), 'CredentialsPage') },
-              { path: 'schedules', element: page(() => import('@/features/schedules/schedules-page'), 'SchedulesPage') },
-              { path: 'webhooks', element: page(() => import('@/features/webhooks/webhooks-page'), 'WebhooksPage') },
-              { path: 'settings', element: page(() => import('@/features/settings/settings-page'), 'SettingsPage') },
+              {
+                index: true,
+                element: page(() => import('@/features/overview/overview-page'), 'OverviewPage'),
+              },
+              {
+                path: 'workflows',
+                element: page(() => import('@/features/workflows/workflows-page'), 'WorkflowsPage'),
+              },
+              {
+                path: 'workflows/:workflowId',
+                element: page(() => import('@/features/editor/editor-page'), 'EditorPage'),
+              },
+              {
+                path: 'executions',
+                element: page(
+                  () => import('@/features/executions/executions-page'),
+                  'ExecutionsPage',
+                ),
+              },
+              {
+                path: 'executions/:executionId',
+                element: page(
+                  () => import('@/features/executions/execution-detail-page'),
+                  'ExecutionDetailPage',
+                ),
+              },
+              {
+                path: 'credentials',
+                element: page(
+                  () => import('@/features/credentials/credentials-page'),
+                  'CredentialsPage',
+                ),
+              },
+              {
+                path: 'schedules',
+                element: page(() => import('@/features/schedules/schedules-page'), 'SchedulesPage'),
+              },
+              {
+                path: 'webhooks',
+                element: page(() => import('@/features/webhooks/webhooks-page'), 'WebhooksPage'),
+              },
+              {
+                path: 'settings',
+                element: page(() => import('@/features/settings/settings-page'), 'SettingsPage'),
+              },
               { path: '*', element: <NotFoundPage /> },
             ],
           },

@@ -7,7 +7,9 @@ const def = { schemaVersion: 1 as const, nodes: [], edges: [] };
 function harness(saveImpl?: (p: DraftPayload) => Promise<{ revision: number; updatedAt: string }>) {
   const local = { version: 0, savedVersion: 0, revision: 1 };
   const statuses: SaveStatus[] = [];
-  const save = vi.fn(saveImpl ?? (async (p: DraftPayload) => ({ revision: p.revision + 1, updatedAt: 'now' })));
+  const save = vi.fn(
+    saveImpl ?? (async (p: DraftPayload) => ({ revision: p.revision + 1, updatedAt: 'now' })),
+  );
   const saver = new DraftSaver({
     read: () => ({ definition: def, presentation: {}, ...local }),
     save,
@@ -67,7 +69,11 @@ describe('DraftSaver', () => {
 
   it('stops autosaving on a revision conflict until resolved, keeping local changes', async () => {
     const h = harness(async () => {
-      throw new ApiError(409, { type: 'about:blank', title: 'Conflict', status: 409, code: 'draft-revision-conflict' }, 'conflict');
+      throw new ApiError(
+        409,
+        { type: 'about:blank', title: 'Conflict', status: 409, code: 'draft-revision-conflict' },
+        'conflict',
+      );
     });
     h.edit();
     expect(await h.saver.flush()).toBe(false);

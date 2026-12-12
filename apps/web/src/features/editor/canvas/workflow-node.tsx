@@ -54,13 +54,26 @@ function WorkflowNodeCard({ id, data, selected }: NodeProps<EditorNode>) {
       )}
       data-testid={`node-${id}`}
     >
-      <div aria-hidden className={cn('w-1 shrink-0', meta ? RAIL[meta.tone] : isTrigger ? 'bg-accent' : 'bg-border-strong')} />
+      <div
+        aria-hidden
+        className={cn(
+          'w-1 shrink-0',
+          meta ? RAIL[meta.tone] : isTrigger ? 'bg-accent' : 'bg-border-strong',
+        )}
+      />
       <div className="min-w-0 flex-1 px-2.5 py-2">
         <div className="flex items-center gap-1.5">
-          <NodeTypeIcon type={data.type} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <NodeTypeIcon
+            type={data.type}
+            aria-hidden
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
           <span className="truncate text-[13px] font-medium">{nodeLabel(data)}</span>
           {data.issueCount ? (
-            <span className="ml-auto flex items-center gap-0.5 text-[11px] text-danger" title={`${data.issueCount} validation issue(s)`}>
+            <span
+              className="ml-auto flex items-center gap-0.5 text-[11px] text-danger"
+              title={`${data.issueCount} validation issue(s)`}
+            >
               <AlertCircle className="size-3.5" aria-hidden />
               {data.issueCount}
               <span className="sr-only"> validation issues</span>
@@ -70,13 +83,30 @@ function WorkflowNodeCard({ id, data, selected }: NodeProps<EditorNode>) {
         <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{id}</p>
         {runtime && meta && StateIcon ? (
           <div className="mt-1.5 flex items-center gap-1 text-[11px]">
-            <StateIcon aria-hidden className={cn('size-3', meta.live && 'animate-spin [animation-duration:1.6s]', STATE_TEXT[meta.tone])} />
+            <StateIcon
+              aria-hidden
+              className={cn(
+                'size-3',
+                meta.live && 'animate-spin [animation-duration:1.6s]',
+                STATE_TEXT[meta.tone],
+              )}
+            />
             <span className="font-medium">{meta.label}</span>
-            {runtime.maxAttempts > 1 ? <span className="text-muted-foreground">· attempt {runtime.attempt}/{runtime.maxAttempts}</span> : null}
-            {runtime.durationMs !== null ? <span className="ml-auto text-muted-foreground tabular">{formatDuration(runtime.durationMs)}</span> : null}
+            {runtime.maxAttempts > 1 ? (
+              <span className="text-muted-foreground">
+                · attempt {runtime.attempt}/{runtime.maxAttempts}
+              </span>
+            ) : null}
+            {runtime.durationMs !== null ? (
+              <span className="ml-auto text-muted-foreground tabular">
+                {formatDuration(runtime.durationMs)}
+              </span>
+            ) : null}
           </div>
         ) : (
-          <p className="mt-1 truncate text-[11.5px] text-muted-foreground">{nodeSummary(data.type, data.config)}</p>
+          <p className="mt-1 truncate text-[11.5px] text-muted-foreground">
+            {nodeSummary(data.type, data.config)}
+          </p>
         )}
       </div>
       {def && def.targetHandles.length > 0 ? (
@@ -89,11 +119,15 @@ function WorkflowNodeCard({ id, data, selected }: NodeProps<EditorNode>) {
           position={Position.Right}
           id={h}
           aria-label={`${id} ${h} output`}
-          style={multiHandle ? { top: `${((i + 1) / (sourceHandles.length + 1)) * 100}%` } : undefined}
+          style={
+            multiHandle ? { top: `${((i + 1) / (sourceHandles.length + 1)) * 100}%` } : undefined
+          }
           className={cn(h === 'true' && '!border-success', h === 'false' && '!border-danger')}
         >
           {multiHandle ? (
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-muted-foreground">{h}</span>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-muted-foreground">
+              {h}
+            </span>
           ) : null}
         </Handle>
       ))}

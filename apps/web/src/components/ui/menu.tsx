@@ -4,7 +4,11 @@ import { cn } from '@/lib/utils';
 export const Menu = M.Root;
 export const MenuTrigger = M.Trigger;
 
-export function MenuContent({ className, align = 'end', ...props }: React.ComponentProps<typeof M.Content>) {
+export function MenuContent({
+  className,
+  align = 'end',
+  ...props
+}: React.ComponentProps<typeof M.Content>) {
   return (
     <M.Portal>
       <M.Content
@@ -20,7 +24,11 @@ export function MenuContent({ className, align = 'end', ...props }: React.Compon
   );
 }
 
-export function MenuItem({ className, destructive, ...props }: React.ComponentProps<typeof M.Item> & { destructive?: boolean }) {
+export function MenuItem({
+  className,
+  destructive,
+  ...props
+}: React.ComponentProps<typeof M.Item> & { destructive?: boolean }) {
   return (
     <M.Item
       className={cn(
@@ -34,7 +42,9 @@ export function MenuItem({ className, destructive, ...props }: React.ComponentPr
 }
 
 export function MenuLabel({ className, ...props }: React.ComponentProps<typeof M.Label>) {
-  return <M.Label className={cn('px-2 py-1 text-xs text-muted-foreground', className)} {...props} />;
+  return (
+    <M.Label className={cn('px-2 py-1 text-xs text-muted-foreground', className)} {...props} />
+  );
 }
 
 export function MenuSeparator() {
@@ -42,7 +52,11 @@ export function MenuSeparator() {
 }
 
 export const MenuRadioGroup = M.RadioGroup;
-export function MenuRadioItem({ className, children, ...props }: React.ComponentProps<typeof M.RadioItem>) {
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof M.RadioItem>) {
   return (
     <M.RadioItem
       className={cn(

@@ -25,7 +25,16 @@ interface Props {
   onRestored: (wf: WorkflowDetail) => void;
 }
 
-export function VersionHistory({ open, onOpenChange, workspaceId, workflowId, canRestore, dirty, getRevision, onRestored }: Props) {
+export function VersionHistory({
+  open,
+  onOpenChange,
+  workspaceId,
+  workflowId,
+  canRestore,
+  dirty,
+  getRevision,
+  onRestored,
+}: Props) {
   const versions = useVersions(workspaceId, workflowId, open);
   const [selected, setSelected] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -48,13 +57,21 @@ export function VersionHistory({ open, onOpenChange, workspaceId, workflowId, ca
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <SheetContent title="Version history" description="Published versions are immutable. Restoring copies one into the draft; it does not change existing executions." className="max-w-3xl">
+      <SheetContent
+        title="Version history"
+        description="Published versions are immutable. Restoring copies one into the draft; it does not change existing executions."
+        className="max-w-3xl"
+      >
         {versions.isPending ? (
           <LoadingRows rows={4} />
         ) : versions.isError ? (
           <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
         ) : versions.data.items.length === 0 ? (
-          <EmptyState icon={<History />} title="Nothing published yet" description="Publish the draft to create version 1." />
+          <EmptyState
+            icon={<History />}
+            title="Nothing published yet"
+            description="Publish the draft to create version 1."
+          />
         ) : (
           <div className="flex flex-col gap-4">
             <ul className="divide-y divide-border rounded-sm border border-border">
@@ -63,14 +80,22 @@ export function VersionHistory({ open, onOpenChange, workspaceId, workflowId, ca
                   <button
                     onClick={() => setSelected(v.version)}
                     aria-pressed={selected === v.version}
-                    className={cn('flex w-full items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-surface-2', selected === v.version && 'bg-accent-soft')}
+                    className={cn(
+                      'flex w-full items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-surface-2',
+                      selected === v.version && 'bg-accent-soft',
+                    )}
                   >
                     <span className="w-10 font-medium">v{v.version}</span>
                     <span className="text-muted-foreground" title={formatDateTime(v.publishedAt)}>
                       {formatRelative(v.publishedAt)}
                     </span>
-                    <span className="truncate text-muted-foreground">by {v.publishedBy?.displayName ?? 'a former member'}</span>
-                    <code className="ml-auto font-mono text-[11px] text-muted-foreground" title="Definition hash">
+                    <span className="truncate text-muted-foreground">
+                      by {v.publishedBy?.displayName ?? 'a former member'}
+                    </span>
+                    <code
+                      className="ml-auto font-mono text-[11px] text-muted-foreground"
+                      title="Definition hash"
+                    >
                       {v.definitionHash.slice(0, 10)}
                     </code>
                   </button>
@@ -82,7 +107,12 @@ export function VersionHistory({ open, onOpenChange, workspaceId, workflowId, ca
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">Version {selected}</h3>
                   {canRestore ? (
-                    <Button size="sm" variant="primary" disabled={!detail.data || restore.isPending} onClick={() => setConfirming(true)}>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      disabled={!detail.data || restore.isPending}
+                      onClick={() => setConfirming(true)}
+                    >
                       Restore into draft
                     </Button>
                   ) : null}
@@ -110,7 +140,11 @@ export function VersionHistory({ open, onOpenChange, workspaceId, workflowId, ca
           open={confirming}
           onOpenChange={setConfirming}
           title={`Restore version ${selected}?`}
-          description={dirty ? 'The draft is replaced with this version. Your unsaved changes are saved first and then replaced.' : 'The draft is replaced with this version. You can still undo by restoring another version.'}
+          description={
+            dirty
+              ? 'The draft is replaced with this version. Your unsaved changes are saved first and then replaced.'
+              : 'The draft is replaced with this version. You can still undo by restoring another version.'
+          }
           confirmLabel="Restore"
           onConfirm={() => restore.mutateAsync(selected!)}
         />

@@ -22,7 +22,16 @@ import { Dialog as RadixDialog } from 'radix-ui';
 import type { Permission } from '@flowforge/contracts';
 import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from '@/components/ui/menu';
 import { Tooltip } from '@/components/ui/tooltip';
 import { useCan, useMembership, useSession } from '@/features/auth/session';
 import { api, unwrap } from '@/lib/api';
@@ -30,7 +39,9 @@ import { useTheme, type ThemePreference } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import { lazy, Suspense } from 'react';
 
-const CreateWorkspaceDialogLazy = lazy(async () => ({ default: (await import('./create-workspace-dialog')).CreateWorkspaceDialog }));
+const CreateWorkspaceDialogLazy = lazy(async () => ({
+  default: (await import('./create-workspace-dialog')).CreateWorkspaceDialog,
+}));
 
 function CreateWorkspaceDialog(props: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return props.open ? (
@@ -58,7 +69,17 @@ const NAV: NavEntry[] = [
   { to: 'settings', label: 'Settings', icon: Settings },
 ];
 
-function NavItem({ entry, workspaceId, collapsed, onNavigate }: { entry: NavEntry; workspaceId: string; collapsed: boolean; onNavigate?: () => void }) {
+function NavItem({
+  entry,
+  workspaceId,
+  collapsed,
+  onNavigate,
+}: {
+  entry: NavEntry;
+  workspaceId: string;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
   const allowed = useCan(workspaceId, entry.permission ?? 'workspace.read');
   if (!allowed) return null;
   const Icon = entry.icon;
@@ -79,10 +100,22 @@ function NavItem({ entry, workspaceId, collapsed, onNavigate }: { entry: NavEntr
       {collapsed ? <span className="sr-only">{entry.label}</span> : entry.label}
     </NavLink>
   );
-  return collapsed ? <Tooltip content={entry.label} side="right">{link}</Tooltip> : link;
+  return collapsed ? (
+    <Tooltip content={entry.label} side="right">
+      {link}
+    </Tooltip>
+  ) : (
+    link
+  );
 }
 
-function WorkspaceSwitcher({ workspaceId, collapsed }: { workspaceId: string; collapsed: boolean }) {
+function WorkspaceSwitcher({
+  workspaceId,
+  collapsed,
+}: {
+  workspaceId: string;
+  collapsed: boolean;
+}) {
   const { data: me } = useSession();
   const current = useMembership(workspaceId);
   const navigate = useNavigate();
@@ -149,7 +182,10 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
     <Menu>
       <MenuTrigger asChild>
         <button
-          className={cn('flex h-10 w-full items-center gap-2 rounded-sm px-2 text-left hover:bg-surface-2', collapsed && 'justify-center px-0')}
+          className={cn(
+            'flex h-10 w-full items-center gap-2 rounded-sm px-2 text-left hover:bg-surface-2',
+            collapsed && 'justify-center px-0',
+          )}
           aria-label={`Account menu for ${me.user.displayName}`}
         >
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">
@@ -171,7 +207,10 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
         </MenuItem>
         <MenuSeparator />
         <MenuLabel>Theme</MenuLabel>
-        <MenuRadioGroup value={preference} onValueChange={(v) => setPreference(v as ThemePreference)}>
+        <MenuRadioGroup
+          value={preference}
+          onValueChange={(v) => setPreference(v as ThemePreference)}
+        >
           <MenuRadioItem value="light">
             <Sun className="size-4 text-muted-foreground" /> Light
           </MenuRadioItem>
@@ -191,16 +230,36 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-function SidebarContents({ workspaceId, collapsed, onNavigate }: { workspaceId: string; collapsed: boolean; onNavigate?: () => void }) {
+function SidebarContents({
+  workspaceId,
+  collapsed,
+  onNavigate,
+}: {
+  workspaceId: string;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
   return (
     <div className="flex h-full flex-col gap-3 p-2.5">
-      <Link to={`/w/${workspaceId}`} className={cn('flex h-9 items-center rounded-sm px-1.5', collapsed && 'justify-center px-0')}>
+      <Link
+        to={`/w/${workspaceId}`}
+        className={cn(
+          'flex h-9 items-center rounded-sm px-1.5',
+          collapsed && 'justify-center px-0',
+        )}
+      >
         <Logo withText={!collapsed} />
       </Link>
       <WorkspaceSwitcher workspaceId={workspaceId} collapsed={collapsed} />
       <nav aria-label="Workspace" className="flex flex-col gap-0.5">
         {NAV.map((entry) => (
-          <NavItem key={entry.to} entry={entry} workspaceId={workspaceId} collapsed={collapsed} onNavigate={onNavigate} />
+          <NavItem
+            key={entry.to}
+            entry={entry}
+            workspaceId={workspaceId}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
         ))}
       </nav>
       <div className="mt-auto border-t border-border pt-2">
@@ -228,11 +287,17 @@ export function WorkspaceLayout() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
-      <a href="#main" className="sr-only z-50 rounded-sm bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:left-2 focus:top-2">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-sm bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:left-2 focus:top-2"
+      >
         Skip to content
       </a>
       <aside
-        className={cn('hidden shrink-0 border-r border-border bg-surface md:block', collapsed ? 'w-14' : 'w-56')}
+        className={cn(
+          'hidden shrink-0 border-r border-border bg-surface md:block',
+          collapsed ? 'w-14' : 'w-56',
+        )}
         aria-label="Sidebar"
       >
         <SidebarContents workspaceId={workspaceId} collapsed={collapsed} />
@@ -247,9 +312,16 @@ export function WorkspaceLayout() {
             </RadixDialog.Trigger>
             <RadixDialog.Portal>
               <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-              <RadixDialog.Content className="fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface" aria-describedby={undefined}>
+              <RadixDialog.Content
+                className="fixed inset-y-0 left-0 z-50 w-64 border-r border-border bg-surface"
+                aria-describedby={undefined}
+              >
                 <RadixDialog.Title className="sr-only">Navigation</RadixDialog.Title>
-                <SidebarContents workspaceId={workspaceId} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+                <SidebarContents
+                  workspaceId={workspaceId}
+                  collapsed={false}
+                  onNavigate={() => setMobileOpen(false)}
+                />
               </RadixDialog.Content>
             </RadixDialog.Portal>
           </RadixDialog.Root>
@@ -269,7 +341,9 @@ export function NoWorkspace({ children }: { children?: ReactNode }) {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
       <Logo />
       <h1 className="mt-4 text-lg font-semibold">You are not in a workspace yet</h1>
-      <p className="max-w-sm text-[13px] text-muted-foreground">Create one to start building workflows, or open an invitation link from a teammate.</p>
+      <p className="max-w-sm text-[13px] text-muted-foreground">
+        Create one to start building workflows, or open an invitation link from a teammate.
+      </p>
       {children}
       <Button variant="primary" onClick={() => setCreating(true)}>
         <Plus /> Create workspace

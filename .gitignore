@@ -37,3 +37,4 @@ secrets/
 .eslintcache
 .cache/
 tmp/
+tests/resilience/results/

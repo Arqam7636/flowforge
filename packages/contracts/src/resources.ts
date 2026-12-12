@@ -5,14 +5,20 @@ import { WorkflowSummary } from './workflows.js';
 
 // ---- Credentials ---------------------------------------------------------------------------
 
-export const CredentialType = z.enum(['http_bearer', 'api_key', 'http_basic', 'smtp']).meta({ id: 'CredentialType' });
+export const CredentialType = z
+  .enum(['http_bearer', 'api_key', 'http_basic', 'smtp'])
+  .meta({ id: 'CredentialType' });
 
 const secret = z.string().min(1).max(4096);
 export const CredentialData = z
   .discriminatedUnion('type', [
     z.object({ type: z.literal('http_bearer'), token: secret }),
     z.object({ type: z.literal('api_key'), key: secret }),
-    z.object({ type: z.literal('http_basic'), username: z.string().min(1).max(256), password: secret }),
+    z.object({
+      type: z.literal('http_basic'),
+      username: z.string().min(1).max(256),
+      password: secret,
+    }),
     z.object({
       type: z.literal('smtp'),
       host: z.string().min(1).max(253),
@@ -23,7 +29,10 @@ export const CredentialData = z
       from: z.email(),
     }),
   ])
-  .meta({ id: 'CredentialData', description: 'Write-only secret material. Never returned by the API.' });
+  .meta({
+    id: 'CredentialData',
+    description: 'Write-only secret material. Never returned by the API.',
+  });
 
 export const Credential = z
   .object({
@@ -36,7 +45,9 @@ export const Credential = z
     updatedAt: Timestamp,
     lastUsedAt: Timestamp.nullable(),
     revokedAt: Timestamp.nullable(),
-    usage: z.object({ workflowCount: z.number().int() }).describe('Workflows whose draft or latest version reference this credential.'),
+    usage: z
+      .object({ workflowCount: z.number().int() })
+      .describe('Workflows whose draft or latest version reference this credential.'),
   })
   .meta({ id: 'Credential' });
 
@@ -70,7 +81,9 @@ export const Schedule = z
   })
   .meta({ id: 'Schedule' });
 
-export const UpdateScheduleRequest = z.object({ enabled: z.boolean() }).meta({ id: 'UpdateScheduleRequest' });
+export const UpdateScheduleRequest = z
+  .object({ enabled: z.boolean() })
+  .meta({ id: 'UpdateScheduleRequest' });
 
 // ---- Webhooks ------------------------------------------------------------------------------
 
@@ -87,14 +100,19 @@ export const WebhookEndpoint = z
   })
   .meta({ id: 'WebhookEndpoint' });
 
-export const UpdateWebhookRequest = z.object({ enabled: z.boolean() }).meta({ id: 'UpdateWebhookRequest' });
+export const UpdateWebhookRequest = z
+  .object({ enabled: z.boolean() })
+  .meta({ id: 'UpdateWebhookRequest' });
 
 export const RotatedWebhookSecret = z
   .object({ endpoint: WebhookEndpoint, secret: z.string().describe('Shown once.') })
   .meta({ id: 'RotatedWebhookSecret' });
 
 export const WebhookAccepted = z
-  .object({ executionId: Uuid, duplicate: z.boolean().describe('True when this delivery was already accepted.') })
+  .object({
+    executionId: Uuid,
+    duplicate: z.boolean().describe('True when this delivery was already accepted.'),
+  })
   .meta({ id: 'WebhookAccepted' });
 
 // ---- Audit ---------------------------------------------------------------------------------
@@ -154,12 +172,27 @@ export const OverviewStats = z
       failed: z.number().int(),
       cancelled: z.number().int(),
       timedOut: z.number().int(),
-      active: z.number().int().describe('QUEUED, RUNNING or CANCELLING right now (not range-bound).'),
+      active: z
+        .number()
+        .int()
+        .describe('QUEUED, RUNNING or CANCELLING right now (not range-bound).'),
     }),
-    successRate: z.number().nullable().describe('succeeded / finished in range; null if nothing finished.'),
-    durationMs: z.object({ p50: z.number().nullable(), p95: z.number().nullable(), avg: z.number().nullable() }),
+    successRate: z
+      .number()
+      .nullable()
+      .describe('succeeded / finished in range; null if nothing finished.'),
+    durationMs: z.object({
+      p50: z.number().nullable(),
+      p95: z.number().nullable(),
+      avg: z.number().nullable(),
+    }),
     timeseries: z.array(
-      z.object({ bucketStart: Timestamp, succeeded: z.number().int(), failed: z.number().int(), other: z.number().int() }),
+      z.object({
+        bucketStart: Timestamp,
+        succeeded: z.number().int(),
+        failed: z.number().int(),
+        other: z.number().int(),
+      }),
     ),
     recentExecutions: z.array(ExecutionSummary),
     recentWorkflows: z.array(WorkflowSummary),

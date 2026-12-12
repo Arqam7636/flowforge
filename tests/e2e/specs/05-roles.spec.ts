@@ -4,7 +4,10 @@ import { Api, loginViaUi, registerViaUi } from '../support/helpers';
 /** Seeded accounts (make seed): viewer@flowforge.local is a viewer of the "Acme Demo" workspace. */
 const SEED_PASSWORD = 'flowforge-dev-password';
 
-test('a viewer can inspect but cannot mutate or execute — enforced by the server', async ({ page, baseURL }) => {
+test('a viewer can inspect but cannot mutate or execute — enforced by the server', async ({
+  page,
+  baseURL,
+}) => {
   await loginViaUi(page, 'viewer@flowforge.local', SEED_PASSWORD);
   const me = await (await page.request.get('/api/v1/auth/me')).json();
   const ws = me.workspaces.find((w: { slug: string }) => w.slug === 'acme-demo');
@@ -21,7 +24,15 @@ test('a viewer can inspect but cannot mutate or execute — enforced by the serv
   api.workspaceId = ws.id;
   const wf = (await api.get(`/workspaces/${ws.id}/workflows`)).body.items[0];
   expect((await api.post(`/workspaces/${ws.id}/workflows`, { name: 'nope' })).status).toBe(403);
-  expect((await api.post(`/workspaces/${ws.id}/workflows/${wf.id}/executions`, { input: {} }, { 'idempotency-key': `v-${Date.now()}` })).status).toBe(403);
+  expect(
+    (
+      await api.post(
+        `/workspaces/${ws.id}/workflows/${wf.id}/executions`,
+        { input: {} },
+        { 'idempotency-key': `v-${Date.now()}` },
+      )
+    ).status,
+  ).toBe(403);
   expect((await api.get(`/workspaces/${ws.id}/credentials`)).status).toBe(403);
 });
 
@@ -29,7 +40,8 @@ test('another workspace is invisible (404), even with a guessed id', async ({ pa
   await loginViaUi(page, 'developer@flowforge.local', SEED_PASSWORD);
   const victim = await (await page.request.get('/api/v1/auth/me')).json();
   const ws = victim.workspaces.find((w: { slug: string }) => w.slug === 'acme-demo');
-  const wfId = (await (await page.request.get(`/api/v1/workspaces/${ws.id}/workflows`)).json()).items[0].id;
+  const wfId = (await (await page.request.get(`/api/v1/workspaces/${ws.id}/workflows`)).json())
+    .items[0].id;
   await page.context().clearCookies();
 
   const { workspaceId: own } = await registerViaUi(page, 'Outsider');

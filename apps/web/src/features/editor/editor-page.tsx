@@ -5,12 +5,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { toast } from 'sonner';
 import { useStore } from 'zustand';
-import { validateWorkflow, type ValidationIssue, type WorkflowDefinition, type WorkflowPresentation } from '@flowforge/workflow-schema';
+import {
+  validateWorkflow,
+  type ValidationIssue,
+  type WorkflowDefinition,
+  type WorkflowPresentation,
+} from '@flowforge/workflow-schema';
 import { ErrorBoundary } from '@/app/route-error';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Spinner } from '@/components/ui/states';
 import { useCan } from '@/features/auth/session';
-import { exportWorkflow, useUpdateWorkflow, useWorkflow, type WorkflowDetail } from '@/features/workflows/api';
+import {
+  exportWorkflow,
+  useUpdateWorkflow,
+  useWorkflow,
+  type WorkflowDetail,
+} from '@/features/workflows/api';
 import { api, ApiError, errorMessage, unwrap, type Schemas } from '@/lib/api';
 import { downloadJson, slugifyFilename } from '@/lib/download';
 import { qk } from '@/lib/query-keys';
@@ -43,7 +53,13 @@ export function EditorPage() {
     );
   }
   if (workflow.isError) {
-    return <ErrorState error={workflow.error} onRetry={() => void workflow.refetch()} className="h-full justify-center" />;
+    return (
+      <ErrorState
+        error={workflow.error}
+        onRetry={() => void workflow.refetch()}
+        className="h-full justify-center"
+      />
+    );
   }
   return (
     <ReactFlowProvider>
@@ -63,11 +79,22 @@ function serverIssuesFrom(err: unknown, definition: WorkflowDefinition): Validat
   return err.problem.errors.map((e) => {
     const match = /^\/nodes\/(\d+)/.exec(e.path);
     const nodeId = match ? definition.nodes[Number(match[1])]?.id : undefined;
-    return { code: (e.code ?? 'SCHEMA_VIOLATION') as ValidationIssue['code'], message: e.message, path: e.path, ...(nodeId ? { nodeId } : {}) };
+    return {
+      code: (e.code ?? 'SCHEMA_VIOLATION') as ValidationIssue['code'],
+      message: e.message,
+      path: e.path,
+      ...(nodeId ? { nodeId } : {}),
+    };
   });
 }
 
-function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow: WorkflowDetail }) {
+function LoadedEditor({
+  workspaceId,
+  workflow,
+}: {
+  workspaceId: string;
+  workflow: WorkflowDetail;
+}) {
   const workflowId = workflow.id;
   const qc = useQueryClient();
   const [store] = useState<EditorStore>(() => {
@@ -96,7 +123,11 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
   const [serverIssues, setServerIssues] = useState<ValidationIssue[] | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState<Schemas['PublishResponse'] | null>(null);
-  const [meta, setMeta] = useState({ name: workflow.name, latestVersion: workflow.latestVersion, hasUnpublishedChanges: workflow.hasUnpublishedChanges });
+  const [meta, setMeta] = useState({
+    name: workflow.name,
+    latestVersion: workflow.latestVersion,
+    hasUnpublishedChanges: workflow.hasUnpublishedChanges,
+  });
   const updateWorkflow = useUpdateWorkflow(workspaceId);
 
   const saver = useMemo(
@@ -104,13 +135,23 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
       new DraftSaver({
         read: () => {
           const s = store.getState();
-          return { definition: s.definition(), presentation: s.presentation(), revision: s.revision, version: s.version, savedVersion: s.savedVersion };
+          return {
+            definition: s.definition(),
+            presentation: s.presentation(),
+            revision: s.revision,
+            version: s.version,
+            savedVersion: s.savedVersion,
+          };
         },
         save: ({ definition, presentation, revision }) =>
           unwrap(
             api.PUT('/workspaces/{workspaceId}/workflows/{workflowId}/draft', {
               params: { path: { workspaceId, workflowId } },
-              body: { revision, definition: definition as unknown as Schemas['WorkflowDefinition'], presentation: presentation as Schemas['WorkflowPresentation'] },
+              body: {
+                revision,
+                definition: definition as unknown as Schemas['WorkflowDefinition'],
+                presentation: presentation as Schemas['WorkflowPresentation'],
+              },
             }),
           ),
         onSaved: (version, result) => {
@@ -153,7 +194,10 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
   const nodes = useStore(store, (s) => s.nodes);
   const edges = useStore(store, (s) => s.edges);
   const settings = useStore(store, (s) => s.settings);
-  const issues = useMemo(() => validateWorkflow(graphToDefinition({ nodes, edges, settings })).errors, [nodes, edges, settings]);
+  const issues = useMemo(
+    () => validateWorkflow(graphToDefinition({ nodes, edges, settings })).errors,
+    [nodes, edges, settings],
+  );
 
   const focusNode = useCallback(
     (nodeId: string) => {
@@ -168,8 +212,14 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
   const addNodeAtCenter = useCallback(
     (type: string) => {
       const rect = document.querySelector('.react-flow')?.getBoundingClientRect();
-      const p = screenToFlowPosition(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : { x: 400, y: 300 });
-      store.getState().addNode(type, nextNodePosition(store.getState().nodes) ?? { x: p.x - 110, y: p.y - 30 });
+      const p = screenToFlowPosition(
+        rect
+          ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+          : { x: 400, y: 300 },
+      );
+      store
+        .getState()
+        .addNode(type, nextNodePosition(store.getState().nodes) ?? { x: p.x - 110, y: p.y - 30 });
       store.getState().requestFit();
     },
     [store, screenToFlowPosition],
@@ -177,7 +227,8 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
 
   const save = useCallback(async () => {
     const ok = await saver.flush();
-    if (!ok && saver.current === 'error') toast.error('The draft was not saved. Check your connection and try again.');
+    if (!ok && saver.current === 'error')
+      toast.error('The draft was not saved. Check your connection and try again.');
     return ok;
   }, [saver]);
 
@@ -186,11 +237,24 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
     try {
       const fresh = await qc.fetchQuery({
         queryKey: qk.workflow(workspaceId, workflowId),
-        queryFn: () => unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', { params: { path: { workspaceId, workflowId } } })),
+        queryFn: () =>
+          unwrap(
+            api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', {
+              params: { path: { workspaceId, workflowId } },
+            }),
+          ),
         staleTime: 0,
       });
-      store.getState().load({ definition: fresh.draft.definition as unknown as WorkflowDefinition, presentation: fresh.draft.presentation as WorkflowPresentation, revision: fresh.draft.revision });
-      setMeta({ name: fresh.name, latestVersion: fresh.latestVersion, hasUnpublishedChanges: fresh.hasUnpublishedChanges });
+      store.getState().load({
+        definition: fresh.draft.definition as unknown as WorkflowDefinition,
+        presentation: fresh.draft.presentation as WorkflowPresentation,
+        revision: fresh.draft.revision,
+      });
+      setMeta({
+        name: fresh.name,
+        latestVersion: fresh.latestVersion,
+        hasUnpublishedChanges: fresh.hasUnpublishedChanges,
+      });
       setLastSavedAt(fresh.draft.updatedAt);
       saver.resolveConflict();
       void fitView({ padding: '20%', duration: 200 });
@@ -205,7 +269,11 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
   const overwriteServer = async () => {
     setConflictBusy(true);
     try {
-      const fresh = await unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', { params: { path: { workspaceId, workflowId } } }));
+      const fresh = await unwrap(
+        api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', {
+          params: { path: { workspaceId, workflowId } },
+        }),
+      );
       store.getState().setRevision(fresh.draft.revision);
       saver.resolveConflict();
       if (await saver.flush()) toast.success('Your version was saved');
@@ -220,7 +288,9 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
     if (issues.length > 0) {
       setBottomTab('validation');
       setBottomOpen(true);
-      toast.error(`Fix ${issues.length} problem${issues.length === 1 ? '' : 's'} before publishing.`);
+      toast.error(
+        `Fix ${issues.length} problem${issues.length === 1 ? '' : 's'} before publishing.`,
+      );
       return;
     }
     setPublishing(true);
@@ -233,7 +303,11 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
         }),
       );
       setServerIssues(null);
-      setMeta((m) => ({ ...m, latestVersion: result.version.version, hasUnpublishedChanges: false }));
+      setMeta((m) => ({
+        ...m,
+        latestVersion: result.version.version,
+        hasUnpublishedChanges: false,
+      }));
       void qc.invalidateQueries({ queryKey: qk.versions(workspaceId, workflowId) });
       void qc.invalidateQueries({ queryKey: [...qk.workflows(workspaceId), 'list'] });
       void qc.invalidateQueries({ queryKey: qk.workflowWebhook(workspaceId, workflowId) });
@@ -246,7 +320,9 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
         setBottomOpen(true);
         toast.error('The server rejected the workflow. See the problems below.');
       } else if (err instanceof ApiError && err.status === 409) {
-        toast.error('The draft changed since your last save. Reload or keep your version, then publish again.');
+        toast.error(
+          'The draft changed since your last save. Reload or keep your version, then publish again.',
+        );
       } else {
         toast.error(errorMessage(err));
       }
@@ -260,7 +336,10 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
       await save();
       const doc = await exportWorkflow(workspaceId, workflowId);
       downloadJson(`${slugifyFilename(meta.name)}.flowforge.json`, doc);
-      if (doc.requiredCredentials.length) toast.info(`Credential references were removed from ${doc.requiredCredentials.length} node(s); select credentials again after importing.`);
+      if (doc.requiredCredentials.length)
+        toast.info(
+          `Credential references were removed from ${doc.requiredCredentials.length} node(s); select credentials again after importing.`,
+        );
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -269,7 +348,10 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
   const rename = (name: string) =>
     updateWorkflow.mutate(
       { workflowId, body: { name } },
-      { onSuccess: (wf) => setMeta((m) => ({ ...m, name: wf.name })), onError: (err) => toast.error(errorMessage(err)) },
+      {
+        onSuccess: (wf) => setMeta((m) => ({ ...m, name: wf.name })),
+        onError: (err) => toast.error(errorMessage(err)),
+      },
     );
 
   // Keyboard shortcuts (skipped while typing in form fields, except Cmd/Ctrl+S).
@@ -300,7 +382,8 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
         const n = s.copySelection();
         if (n) toast(`Copied ${n} node${n === 1 ? '' : 's'}`);
       } else if (mod && key === 'v' && !readOnly) {
-        if (s.paste() === 0 && s.clipboard) toast.info('Nothing pasted: a workflow can only have one trigger.');
+        if (s.paste() === 0 && s.clipboard)
+          toast.info('Nothing pasted: a workflow can only have one trigger.');
       } else if (e.key === '?') {
         setDialog('shortcuts');
       }
@@ -338,17 +421,27 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
         />
         {smallScreen ? (
           <p className="flex items-center gap-2 border-b border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
-            <Monitor className="size-4 shrink-0" aria-hidden /> Editing needs a wider screen. You can inspect the workflow here; open it on a tablet or desktop to make changes.
+            <Monitor className="size-4 shrink-0" aria-hidden /> Editing needs a wider screen. You
+            can inspect the workflow here; open it on a tablet or desktop to make changes.
           </p>
         ) : !canWrite ? (
-          <p className="border-b border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">You have view-only access to this workflow.</p>
+          <p className="border-b border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
+            You have view-only access to this workflow.
+          </p>
         ) : workflow.status === 'archived' ? (
-          <p className="border-b border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">This workflow is archived. Restore it from the workflow list to edit.</p>
+          <p className="border-b border-border bg-surface-2 px-3 py-2 text-xs text-muted-foreground">
+            This workflow is archived. Restore it from the workflow list to edit.
+          </p>
         ) : null}
         {saveStatus === 'error' ? (
-          <div role="alert" className="flex items-center gap-2 border-b border-danger/30 bg-danger-soft px-3 py-1.5 text-xs text-danger">
+          <div
+            role="alert"
+            className="flex items-center gap-2 border-b border-danger/30 bg-danger-soft px-3 py-1.5 text-xs text-danger"
+          >
             {offline ? <WifiOff className="size-4" aria-hidden /> : null}
-            {offline ? 'Cannot reach the server. Your changes are kept in this tab and will be saved when you retry.' : `Saving failed: ${errorMessage(saveError)}`}
+            {offline
+              ? 'Cannot reach the server. Your changes are kept in this tab and will be saved when you retry.'
+              : `Saving failed: ${errorMessage(saveError)}`}
             <Button size="sm" variant="ghost" className="ml-auto h-6" onClick={() => void save()}>
               Retry
             </Button>
@@ -356,7 +449,10 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
         ) : null}
         <div className="flex min-h-0 flex-1">
           {!readOnly ? (
-            <aside aria-label="Node palette" className="hidden w-60 shrink-0 border-r border-border bg-surface lg:block">
+            <aside
+              aria-label="Node palette"
+              className="hidden w-60 shrink-0 border-r border-border bg-surface lg:block"
+            >
               <Palette disabled={readOnly} />
             </aside>
           ) : null}
@@ -365,8 +461,17 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
               <EditorCanvas readOnly={readOnly} issues={issues} />
             </ErrorBoundary>
           </div>
-          <aside aria-label="Inspector" className="hidden w-[340px] shrink-0 overflow-y-auto border-l border-border bg-surface md:block">
-            <Inspector readOnly={readOnly} workspaceId={workspaceId} workflowId={workflowId} isPublished={meta.latestVersion !== null} issues={[...issues, ...(serverIssues ?? [])]} />
+          <aside
+            aria-label="Inspector"
+            className="hidden w-[340px] shrink-0 overflow-y-auto border-l border-border bg-surface md:block"
+          >
+            <Inspector
+              readOnly={readOnly}
+              workspaceId={workspaceId}
+              workflowId={workflowId}
+              isPublished={meta.latestVersion !== null}
+              issues={[...issues, ...(serverIssues ?? [])]}
+            />
           </aside>
         </div>
         <BottomPanel
@@ -381,10 +486,30 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
           workflowId={workflowId}
         />
       </div>
-      <ConflictDialog open={saveStatus === 'conflict'} busy={conflictBusy} onReload={() => void reloadFromServer()} onOverwrite={() => void overwriteServer()} />
-      <RunDialog open={dialog === 'run'} onOpenChange={(o) => setDialog(o ? 'run' : null)} workspaceId={workspaceId} workflowId={workflowId} latestVersion={meta.latestVersion} />
-      <ShortcutsDialog open={dialog === 'shortcuts'} onOpenChange={(o) => setDialog(o ? 'shortcuts' : null)} />
-      <CommandPalette open={dialog === 'palette'} onOpenChange={(o) => setDialog(o ? 'palette' : null)} onFocusNode={focusNode} onAddNode={addNodeAtCenter} readOnly={readOnly} />
+      <ConflictDialog
+        open={saveStatus === 'conflict'}
+        busy={conflictBusy}
+        onReload={() => void reloadFromServer()}
+        onOverwrite={() => void overwriteServer()}
+      />
+      <RunDialog
+        open={dialog === 'run'}
+        onOpenChange={(o) => setDialog(o ? 'run' : null)}
+        workspaceId={workspaceId}
+        workflowId={workflowId}
+        latestVersion={meta.latestVersion}
+      />
+      <ShortcutsDialog
+        open={dialog === 'shortcuts'}
+        onOpenChange={(o) => setDialog(o ? 'shortcuts' : null)}
+      />
+      <CommandPalette
+        open={dialog === 'palette'}
+        onOpenChange={(o) => setDialog(o ? 'palette' : null)}
+        onFocusNode={focusNode}
+        onAddNode={addNodeAtCenter}
+        readOnly={readOnly}
+      />
       <VersionHistory
         open={dialog === 'history'}
         onOpenChange={(o) => setDialog(o ? 'history' : null)}
@@ -397,8 +522,16 @@ function LoadedEditor({ workspaceId, workflow }: { workspaceId: string; workflow
           return store.getState().revision;
         }}
         onRestored={(wf) => {
-          store.getState().load({ definition: wf.draft.definition as unknown as WorkflowDefinition, presentation: wf.draft.presentation as WorkflowPresentation, revision: wf.draft.revision });
-          setMeta({ name: wf.name, latestVersion: wf.latestVersion, hasUnpublishedChanges: wf.hasUnpublishedChanges });
+          store.getState().load({
+            definition: wf.draft.definition as unknown as WorkflowDefinition,
+            presentation: wf.draft.presentation as WorkflowPresentation,
+            revision: wf.draft.revision,
+          });
+          setMeta({
+            name: wf.name,
+            latestVersion: wf.latestVersion,
+            hasUnpublishedChanges: wf.hasUnpublishedChanges,
+          });
           setLastSavedAt(wf.draft.updatedAt);
           void fitView({ padding: '20%', duration: 200 });
         }}

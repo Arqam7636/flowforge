@@ -13,7 +13,10 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * Kahn's algorithm with a sorted ready set. Returns the topological order, or null when the graph
  * has a cycle. O((V + E) log V) because the ready set is kept ordered.
  */
-export function topologicalSort(nodeIds: readonly string[], edges: readonly GraphEdge[]): string[] | null {
+export function topologicalSort(
+  nodeIds: readonly string[],
+  edges: readonly GraphEdge[],
+): string[] | null {
   const indegree = new Map(nodeIds.map((id) => [id, 0]));
   const outgoing = new Map<string, string[]>(nodeIds.map((id) => [id, []]));
   for (const e of edges) {
@@ -45,7 +48,10 @@ export function topologicalSort(nodeIds: readonly string[], edges: readonly Grap
 }
 
 /** Returns the set of transitive predecessors of every node. Requires an acyclic graph. */
-export function computeAncestors(order: readonly string[], edges: readonly GraphEdge[]): Map<string, Set<string>> {
+export function computeAncestors(
+  order: readonly string[],
+  edges: readonly GraphEdge[],
+): Map<string, Set<string>> {
   const incoming = new Map<string, string[]>();
   for (const e of edges) {
     const list = incoming.get(e.target) ?? [];

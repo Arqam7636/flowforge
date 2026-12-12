@@ -1,8 +1,22 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { EXECUTION_STATUS_META, NODE_STATE_META, type ExecutionStatus, type NodeState, type StatusMeta } from './status-meta';
+import {
+  EXECUTION_STATUS_META,
+  NODE_STATE_META,
+  type ExecutionStatus,
+  type NodeState,
+  type StatusMeta,
+} from './status-meta';
 
-function MetaBadge({ meta, className, compact }: { meta: StatusMeta; className?: string; compact?: boolean }) {
+function MetaBadge({
+  meta,
+  className,
+  compact,
+}: {
+  meta: StatusMeta;
+  className?: string;
+  compact?: boolean;
+}) {
   const Icon = meta.icon;
   return (
     <Badge tone={meta.tone} className={className} title={compact ? meta.label : undefined}>
@@ -12,10 +26,26 @@ function MetaBadge({ meta, className, compact }: { meta: StatusMeta; className?:
   );
 }
 
-export function ExecutionStatusBadge({ status, className, compact }: { status: ExecutionStatus; className?: string; compact?: boolean }) {
+export function ExecutionStatusBadge({
+  status,
+  className,
+  compact,
+}: {
+  status: ExecutionStatus;
+  className?: string;
+  compact?: boolean;
+}) {
   return <MetaBadge meta={EXECUTION_STATUS_META[status]} className={className} compact={compact} />;
 }
 
-export function NodeStateBadge({ state, className, compact }: { state: NodeState; className?: string; compact?: boolean }) {
+export function NodeStateBadge({
+  state,
+  className,
+  compact,
+}: {
+  state: NodeState;
+  className?: string;
+  compact?: boolean;
+}) {
   return <MetaBadge meta={NODE_STATE_META[state]} className={className} compact={compact} />;
 }

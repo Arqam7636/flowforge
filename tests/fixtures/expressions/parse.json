@@ -2,13 +2,37 @@
   { "expression": "plain text", "valid": true, "references": [] },
   { "expression": "{{ $trigger.body.id }}", "valid": true, "references": ["$trigger.body.id"] },
   { "expression": "{{$trigger}}", "valid": true, "references": ["$trigger"] },
-  { "expression": "id={{ $trigger.body.id }}&n={{ $vars.n }}", "valid": true, "references": ["$trigger.body.id", "$vars.n"] },
-  { "expression": "{{ $nodes.fetch.output.body.items[0][\"display-name\"] }}", "valid": true, "references": ["$nodes.fetch.output.body.items[0][\"display-name\"]"] },
-  { "expression": "{{ $trigger.body.x ?? \"fallback\" }}", "valid": true, "references": ["$trigger.body.x"] },
+  {
+    "expression": "id={{ $trigger.body.id }}&n={{ $vars.n }}",
+    "valid": true,
+    "references": ["$trigger.body.id", "$vars.n"]
+  },
+  {
+    "expression": "{{ $nodes.fetch.output.body.items[0][\"display-name\"] }}",
+    "valid": true,
+    "references": ["$nodes.fetch.output.body.items[0][\"display-name\"]"]
+  },
+  {
+    "expression": "{{ $trigger.body.x ?? \"fallback\" }}",
+    "valid": true,
+    "references": ["$trigger.body.x"]
+  },
   { "expression": "{{ $trigger.body.x ?? 42 }}", "valid": true, "references": ["$trigger.body.x"] },
-  { "expression": "{{ $trigger.body.x ?? {\"a\": [1, 2]} }}", "valid": true, "references": ["$trigger.body.x"] },
-  { "expression": "{{ $trigger.body.x ?? null }}", "valid": true, "references": ["$trigger.body.x"] },
-  { "expression": "{{ $nodes.fetch.output }}", "valid": true, "references": ["$nodes.fetch.output"] },
+  {
+    "expression": "{{ $trigger.body.x ?? {\"a\": [1, 2]} }}",
+    "valid": true,
+    "references": ["$trigger.body.x"]
+  },
+  {
+    "expression": "{{ $trigger.body.x ?? null }}",
+    "valid": true,
+    "references": ["$trigger.body.x"]
+  },
+  {
+    "expression": "{{ $nodes.fetch.output }}",
+    "valid": true,
+    "references": ["$nodes.fetch.output"]
+  },
   { "expression": "{{ $nodes.fetch }}", "valid": false },
   { "expression": "{{ $nodes.fetch.input }}", "valid": false },
   { "expression": "{{ $nodes.Fetch.output }}", "valid": false },
@@ -24,6 +48,13 @@
   { "expression": "{{ $trigger..body }}", "valid": false },
   { "expression": "{{ $trigger.body[\"unterminated] }}", "valid": false },
   { "expression": "{{ constructor.constructor('x')() }}", "valid": false },
-  { "expression": "{{ $trigger.a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z.aa.bb.cc.dd.ee.ff.gg }}", "valid": false },
-  { "expression": "{{ $trigger.body }} and }} stray", "valid": true, "references": ["$trigger.body"] }
+  {
+    "expression": "{{ $trigger.a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z.aa.bb.cc.dd.ee.ff.gg }}",
+    "valid": false
+  },
+  {
+    "expression": "{{ $trigger.body }} and }} stray",
+    "valid": true,
+    "references": ["$trigger.body"]
+  }
 ]

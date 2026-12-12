@@ -46,7 +46,8 @@ export interface Placeholder {
   defaultValue?: unknown;
 }
 
-export type TemplatePart = { kind: 'text'; value: string } | { kind: 'placeholder'; placeholder: Placeholder };
+export type TemplatePart =
+  { kind: 'text'; value: string } | { kind: 'placeholder'; placeholder: Placeholder };
 
 export class ExpressionSyntaxError extends Error {
   constructor(
@@ -186,7 +187,8 @@ function readReference(c: Cursor): Reference {
     } else {
       break;
     }
-    if (path.length > MAX_PATH_SEGMENTS) c.fail(`reference exceeds ${MAX_PATH_SEGMENTS} path segments`);
+    if (path.length > MAX_PATH_SEGMENTS)
+      c.fail(`reference exceeds ${MAX_PATH_SEGMENTS} path segments`);
   }
   return { root, nodeId, path, text: c.src.slice(start, c.pos) };
 }
@@ -242,13 +244,17 @@ export function analyzeExpression(value: unknown, basePath = ''): ExpressionAnal
 
   const visit = (v: unknown, path: string, depth: number): void => {
     if (depth > MAX_EXPRESSION_DEPTH) {
-      result.issues.push({ message: `expression exceeds maximum depth ${MAX_EXPRESSION_DEPTH}`, path });
+      result.issues.push({
+        message: `expression exceeds maximum depth ${MAX_EXPRESSION_DEPTH}`,
+        path,
+      });
       return;
     }
     if (typeof v === 'string') {
       try {
         for (const part of parseTemplate(v)) {
-          if (part.kind === 'placeholder') result.references.push({ reference: part.placeholder.reference, path });
+          if (part.kind === 'placeholder')
+            result.references.push({ reference: part.placeholder.reference, path });
         }
       } catch (err) {
         if (!(err instanceof ExpressionSyntaxError)) throw err;

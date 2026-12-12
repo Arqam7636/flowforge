@@ -4,10 +4,11 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "Security vulnerabilities must NOT be reported here — see SECURITY.md."
+      value: 'Security vulnerabilities must NOT be reported here — see SECURITY.md.'
   - type: textarea
     id: what
-    attributes: { label: What happened?, description: Include execution ids/states if relevant (no secrets). }
+    attributes:
+      { label: What happened?, description: Include execution ids/states if relevant (no secrets). }
     validations: { required: true }
   - type: textarea
     id: expected
@@ -15,7 +16,11 @@ body:
     validations: { required: true }
   - type: textarea
     id: repro
-    attributes: { label: Steps to reproduce, description: A minimal workflow export (credentials removed) helps a lot. }
+    attributes:
+      {
+        label: Steps to reproduce,
+        description: A minimal workflow export (credentials removed) helps a lot.,
+      }
     validations: { required: true }
   - type: input
     id: version

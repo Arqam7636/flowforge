@@ -1,4 +1,10 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api, unwrap, type Schemas } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 
@@ -19,7 +25,15 @@ export function useWorkflowList(workspaceId: string, filters: WorkflowFilters) {
     queryFn: ({ pageParam, signal }) =>
       unwrap(
         api.GET('/workspaces/{workspaceId}/workflows', {
-          params: { path: { workspaceId }, query: { ...filters, search: filters.search || undefined, cursor: pageParam, limit: 25 } },
+          params: {
+            path: { workspaceId },
+            query: {
+              ...filters,
+              search: filters.search || undefined,
+              cursor: pageParam,
+              limit: 25,
+            },
+          },
           signal,
         }),
       ),
@@ -32,7 +46,12 @@ export function useWorkflow(workspaceId: string, workflowId: string) {
   return useQuery({
     queryKey: qk.workflow(workspaceId, workflowId),
     queryFn: ({ signal }) =>
-      unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', { params: { path: { workspaceId, workflowId } }, signal })),
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/workflows/{workflowId}', {
+          params: { path: { workspaceId, workflowId } },
+          signal,
+        }),
+      ),
     // The editor owns the draft once loaded; background refetches must not clobber local edits.
     refetchOnWindowFocus: false,
     staleTime: Infinity,
@@ -43,7 +62,12 @@ export function useVersions(workspaceId: string, workflowId: string, enabled = t
   return useQuery({
     queryKey: qk.versions(workspaceId, workflowId),
     queryFn: ({ signal }) =>
-      unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/versions', { params: { path: { workspaceId, workflowId } }, signal })),
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/versions', {
+          params: { path: { workspaceId, workflowId } },
+          signal,
+        }),
+      ),
     enabled,
   });
 }
@@ -67,7 +91,12 @@ export function useWorkflowWebhook(workspaceId: string, workflowId: string, enab
   return useQuery({
     queryKey: qk.workflowWebhook(workspaceId, workflowId),
     queryFn: ({ signal }) =>
-      unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/webhook', { params: { path: { workspaceId, workflowId } }, signal })),
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/webhook', {
+          params: { path: { workspaceId, workflowId } },
+          signal,
+        }),
+      ),
     enabled,
     retry: false,
   });
@@ -76,7 +105,13 @@ export function useWorkflowWebhook(workspaceId: string, workflowId: string, enab
 export function useCredentials(workspaceId: string, enabled = true) {
   return useQuery({
     queryKey: qk.credentials(workspaceId),
-    queryFn: ({ signal }) => unwrap(api.GET('/workspaces/{workspaceId}/credentials', { params: { path: { workspaceId } }, signal })),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/credentials', {
+          params: { path: { workspaceId } },
+          signal,
+        }),
+      ),
     enabled,
   });
 }
@@ -84,8 +119,19 @@ export function useCredentials(workspaceId: string, enabled = true) {
 export function useUpdateWorkflow(workspaceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ workflowId, body }: { workflowId: string; body: Schemas['UpdateWorkflowRequest'] }) =>
-      unwrap(api.PATCH('/workspaces/{workspaceId}/workflows/{workflowId}', { params: { path: { workspaceId, workflowId } }, body })),
+    mutationFn: ({
+      workflowId,
+      body,
+    }: {
+      workflowId: string;
+      body: Schemas['UpdateWorkflowRequest'];
+    }) =>
+      unwrap(
+        api.PATCH('/workspaces/{workspaceId}/workflows/{workflowId}', {
+          params: { path: { workspaceId, workflowId } },
+          body,
+        }),
+      ),
     onSuccess: (wf) => {
       qc.setQueryData(qk.workflow(workspaceId, wf.id), wf);
       void qc.invalidateQueries({ queryKey: [...qk.workflows(workspaceId), 'list'] });
@@ -97,11 +143,21 @@ export function useDuplicateWorkflow(workspaceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (workflowId: string) =>
-      unwrap(api.POST('/workspaces/{workspaceId}/workflows/{workflowId}/duplicate', { params: { path: { workspaceId, workflowId } }, body: {} })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [...qk.workflows(workspaceId), 'list'] }),
+      unwrap(
+        api.POST('/workspaces/{workspaceId}/workflows/{workflowId}/duplicate', {
+          params: { path: { workspaceId, workflowId } },
+          body: {},
+        }),
+      ),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: [...qk.workflows(workspaceId), 'list'] }),
   });
 }
 
 export async function exportWorkflow(workspaceId: string, workflowId: string) {
-  return unwrap(api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/export', { params: { path: { workspaceId, workflowId } } }));
+  return unwrap(
+    api.GET('/workspaces/{workspaceId}/workflows/{workflowId}/export', {
+      params: { path: { workspaceId, workflowId } },
+    }),
+  );
 }

@@ -1,10 +1,16 @@
 import { z } from 'zod';
 
-export const Uuid = z.uuid().meta({ id: 'Uuid', description: 'UUID (v7 for server-generated ids).' });
-export const Timestamp = z.iso.datetime({ offset: true }).meta({ id: 'Timestamp', description: 'RFC 3339 timestamp (UTC).' });
+export const Uuid = z
+  .uuid()
+  .meta({ id: 'Uuid', description: 'UUID (v7 for server-generated ids).' });
+export const Timestamp = z.iso
+  .datetime({ offset: true })
+  .meta({ id: 'Timestamp', description: 'RFC 3339 timestamp (UTC).' });
 
 /** Any JSON value. Kept opaque in the contract; nodes and triggers define their own shapes. */
-export const JsonValue: z.ZodType<unknown> = z.unknown().meta({ id: 'JsonValue', description: 'Arbitrary JSON value.' });
+export const JsonValue: z.ZodType<unknown> = z
+  .unknown()
+  .meta({ id: 'JsonValue', description: 'Arbitrary JSON value.' });
 
 export const Role = z.enum(['owner', 'admin', 'developer', 'viewer']).meta({ id: 'Role' });
 export type Role = z.infer<typeof Role>;
@@ -35,11 +41,15 @@ export const pageOf = <T extends z.ZodType>(item: T, id: string) =>
   z
     .object({
       items: z.array(item),
-      nextCursor: z.string().nullable().describe('Opaque cursor for the next page; null on the last page.'),
+      nextCursor: z
+        .string()
+        .nullable()
+        .describe('Opaque cursor for the next page; null on the last page.'),
     })
     .meta({ id });
 
-export const listOf = <T extends z.ZodType>(item: T, id: string) => z.object({ items: z.array(item) }).meta({ id });
+export const listOf = <T extends z.ZodType>(item: T, id: string) =>
+  z.object({ items: z.array(item) }).meta({ id });
 
 export const UserRef = z
   .object({ id: Uuid, email: z.string(), displayName: z.string() })

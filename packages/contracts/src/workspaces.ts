@@ -32,14 +32,22 @@ export const UpdateWorkspaceRequest = z
   .meta({ id: 'UpdateWorkspaceRequest' });
 
 export const Member = z
-  .object({ userId: Uuid, email: z.string(), displayName: z.string(), role: Role, joinedAt: Timestamp })
+  .object({
+    userId: Uuid,
+    email: z.string(),
+    displayName: z.string(),
+    role: Role,
+    joinedAt: Timestamp,
+  })
   .meta({ id: 'Member' });
 
 export const UpdateMemberRequest = z
   .object({ role: z.enum(['admin', 'developer', 'viewer']) })
   .meta({ id: 'UpdateMemberRequest' });
 
-export const TransferOwnershipRequest = z.object({ userId: Uuid }).meta({ id: 'TransferOwnershipRequest' });
+export const TransferOwnershipRequest = z
+  .object({ userId: Uuid })
+  .meta({ id: 'TransferOwnershipRequest' });
 
 export const CreateInvitationRequest = z
   .object({ email: Email, role: z.enum(['admin', 'developer', 'viewer']) })
@@ -63,4 +71,6 @@ export const CreatedInvitation = z
   })
   .meta({ id: 'CreatedInvitation' });
 
-export const AcceptInvitationRequest = z.object({ token: z.string().min(20).max(200) }).meta({ id: 'AcceptInvitationRequest' });
+export const AcceptInvitationRequest = z
+  .object({ token: z.string().min(20).max(200) })
+  .meta({ id: 'AcceptInvitationRequest' });

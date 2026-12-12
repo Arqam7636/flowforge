@@ -2,5 +2,5 @@
 
 No exceptions are currently recorded.
 
-| ID | Component | Justification | Owner | Expires |
-| -- | --------- | ------------- | ----- | ------- |
+| ID  | Component | Justification | Owner | Expires |
+| --- | --------- | ------------- | ----- | ------- |

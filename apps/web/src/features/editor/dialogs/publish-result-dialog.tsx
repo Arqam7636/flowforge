@@ -4,12 +4,22 @@ import { CopyButton } from '@/components/ui/copy-button';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import type { Schemas } from '@/lib/api';
 
-export function PublishResultDialog({ result, onClose }: { result: Schemas['PublishResponse'] | null; onClose: () => void }) {
+export function PublishResultDialog({
+  result,
+  onClose,
+}: {
+  result: Schemas['PublishResponse'] | null;
+  onClose: () => void;
+}) {
   const webhook = result?.webhook;
   const url = webhook ? new URL(webhook.url, window.location.origin).toString() : '';
   return (
     <Dialog open={!!result} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title={`Published version ${result?.version.version ?? ''}`} description="The version is immutable. Executions started from now on use it unless you pick another." size="md">
+      <DialogContent
+        title={`Published version ${result?.version.version ?? ''}`}
+        description="The version is immutable. Executions started from now on use it unless you pick another."
+        size="md"
+      >
         {webhook ? (
           <div className="flex flex-col gap-3 text-[13px]">
             <p>A webhook endpoint was created for this workflow.</p>
@@ -28,7 +38,8 @@ export function PublishResultDialog({ result, onClose }: { result: Schemas['Publ
               </div>
               <p className="mt-2 flex items-start gap-1.5 rounded-sm bg-warning-soft px-2.5 py-2 text-xs text-warning">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden />
-                Copy the secret now. It is not shown again; rotate it on the Webhooks page if you lose it.
+                Copy the secret now. It is not shown again; rotate it on the Webhooks page if you
+                lose it.
               </p>
             </div>
           </div>

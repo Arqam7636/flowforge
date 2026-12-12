@@ -2,7 +2,14 @@ import { NodeChangeset } from '@xyflow/react';
 import { validateWorkflow, type WorkflowDefinition } from '@flowforge/workflow-schema';
 import { describe, expect, it } from 'vitest';
 import { checkConnection } from './connection';
-import { ancestorsOf, autoLayout, definitionToGraph, graphToDefinition, graphToPresentation, nextNodeId } from './graph';
+import {
+  ancestorsOf,
+  autoLayout,
+  definitionToGraph,
+  graphToDefinition,
+  graphToPresentation,
+  nextNodeId,
+} from './graph';
 import { createEditorStore, HISTORY_LIMIT } from './store';
 import type { EditorNode } from './types';
 
@@ -10,11 +17,29 @@ const def: WorkflowDefinition = {
   schemaVersion: 1,
   nodes: [
     { id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} },
-    { id: 'check', type: 'condition', typeVersion: 1, config: { condition: { left: '{{ $trigger.body.n }}', op: 'gt', right: 1 } } },
-    { id: 'yes', type: 'log', typeVersion: 1, name: 'Big', config: { message: 'n={{ $trigger.body.n }}' } },
+    {
+      id: 'check',
+      type: 'condition',
+      typeVersion: 1,
+      config: { condition: { left: '{{ $trigger.body.n }}', op: 'gt', right: 1 } },
+    },
+    {
+      id: 'yes',
+      type: 'log',
+      typeVersion: 1,
+      name: 'Big',
+      config: { message: 'n={{ $trigger.body.n }}' },
+    },
     { id: 'no', type: 'log', typeVersion: 1, config: { message: 'small' } },
     { id: 'join', type: 'merge', typeVersion: 1, config: {} },
-    { id: 'http', type: 'http_request', typeVersion: 1, config: { method: 'GET', url: 'https://example.com' }, retryPolicy: { maxAttempts: 3 }, timeoutMs: 5000 },
+    {
+      id: 'http',
+      type: 'http_request',
+      typeVersion: 1,
+      config: { method: 'GET', url: 'https://example.com' },
+      retryPolicy: { maxAttempts: 3 },
+      timeoutMs: 5000,
+    },
   ],
   edges: [
     { id: 'e1', source: 'trigger', target: 'check', sourceHandle: 'out', targetHandle: 'in' },
@@ -32,7 +57,20 @@ describe('graph conversion', () => {
     expect(validateWorkflow(def).valid).toBe(true);
     const graph = definitionToGraph(def, { nodes: { trigger: { x: 5, y: 6 } } });
     expect(graph.nodes.find((n) => n.id === 'trigger')!.position).toEqual({ x: 5, y: 6 });
-    const nodes = graph.nodes.map((n) => ({ ...n, selected: true, data: { ...n.data, runtime: { state: 'RUNNING' as const, attempt: 1, maxAttempts: 1, durationMs: null, nextAttemptAt: null } } }));
+    const nodes = graph.nodes.map((n) => ({
+      ...n,
+      selected: true,
+      data: {
+        ...n.data,
+        runtime: {
+          state: 'RUNNING' as const,
+          attempt: 1,
+          maxAttempts: 1,
+          durationMs: null,
+          nextAttemptAt: null,
+        },
+      },
+    }));
     expect(graphToDefinition({ ...graph, nodes })).toEqual(def);
   });
 
@@ -46,7 +84,10 @@ describe('graph conversion', () => {
   it('writes rounded presentation separate from the definition', () => {
     const graph = definitionToGraph(def);
     graph.nodes[0]!.position = { x: 10.6, y: -3.2 };
-    expect(graphToPresentation(graph.nodes, { x: 1.2, y: 2.7, zoom: 0.83333 })).toMatchObject({ nodes: { trigger: { x: 11, y: -3 } }, viewport: { x: 1, y: 3, zoom: 0.833 } });
+    expect(graphToPresentation(graph.nodes, { x: 1.2, y: 2.7, zoom: 0.83333 })).toMatchObject({
+      nodes: { trigger: { x: 11, y: -3 } },
+      viewport: { x: 1, y: 3, zoom: 0.833 },
+    });
   });
 
   it('generates readable unique ids', () => {
@@ -63,7 +104,15 @@ describe('graph conversion', () => {
 
 describe('checkConnection', () => {
   const { nodes, edges } = definitionToGraph(def);
-  const extra = [...nodes, { id: 'loose', type: 'workflow', position: { x: 0, y: 0 }, data: { type: 'log', typeVersion: 1, config: { message: 'x' } } } as EditorNode];
+  const extra = [
+    ...nodes,
+    {
+      id: 'loose',
+      type: 'workflow',
+      position: { x: 0, y: 0 },
+      data: { type: 'log', typeVersion: 1, config: { message: 'x' } },
+    } as EditorNode,
+  ];
 
   it.each([
     [{ source: 'http', target: 'trigger' }, /cannot have inputs/],
@@ -80,14 +129,21 @@ describe('checkConnection', () => {
   });
 
   it('rejects cycles through merge nodes', () => {
-    const withLoose = [...edges, { id: 'x', source: 'http', target: 'loose', sourceHandle: 'out', targetHandle: 'in' }];
+    const withLoose = [
+      ...edges,
+      { id: 'x', source: 'http', target: 'loose', sourceHandle: 'out', targetHandle: 'in' },
+    ];
     const result = checkConnection({ source: 'loose', target: 'join' }, extra, withLoose);
     expect(result).toEqual({ ok: false, reason: expect.stringMatching(/loop/) });
   });
 
   it('accepts a valid connection and extra merge inputs', () => {
-    expect(checkConnection({ source: 'http', target: 'loose' }, extra, edges)).toEqual({ ok: true });
-    expect(checkConnection({ source: 'trigger', target: 'join' }, extra, edges)).toEqual({ ok: true });
+    expect(checkConnection({ source: 'http', target: 'loose' }, extra, edges)).toEqual({
+      ok: true,
+    });
+    expect(checkConnection({ source: 'trigger', target: 'join' }, extra, edges)).toEqual({
+      ok: true,
+    });
   });
 });
 
@@ -132,28 +188,40 @@ describe('editor store', () => {
     let t = 0;
     const store = createEditorStore(() => (t += 100));
     store.getState().load({ definition: def, revision: 1 });
-    for (const msg of ['a', 'ab', 'abc']) store.getState().updateNode('no', { config: { message: msg } }, 'message');
+    for (const msg of ['a', 'ab', 'abc'])
+      store.getState().updateNode('no', { config: { message: msg } }, 'message');
     expect(store.getState().past).toHaveLength(1);
     store.getState().undo();
-    expect(store.getState().nodes.find((n) => n.id === 'no')!.data.config).toEqual({ message: 'small' });
+    expect(store.getState().nodes.find((n) => n.id === 'no')!.data.config).toEqual({
+      message: 'small',
+    });
   });
 
   it('bounds history', () => {
     const store = setup();
-    for (let i = 0; i < HISTORY_LIMIT + 20; i++) store.getState().updateNode('no', { name: `n${i}` });
+    for (let i = 0; i < HISTORY_LIMIT + 20; i++)
+      store.getState().updateNode('no', { name: `n${i}` });
     expect(store.getState().past).toHaveLength(HISTORY_LIMIT);
   });
 
   it('copies and pastes a selection with remapped ids, internal edges and an offset', () => {
     const store = setup();
-    store.setState((s) => ({ nodes: s.nodes.map((n) => ({ ...n, selected: n.id === 'yes' || n.id === 'join' || n.id === 'trigger' })) }));
+    store.setState((s) => ({
+      nodes: s.nodes.map((n) => ({
+        ...n,
+        selected: n.id === 'yes' || n.id === 'join' || n.id === 'trigger',
+      })),
+    }));
     expect(store.getState().copySelection()).toBe(3);
     expect(store.getState().paste()).toBe(2); // the trigger is not duplicated
     const state = store.getState();
     const pasted = state.nodes.filter((n) => n.selected);
     expect(pasted.map((n) => n.id).sort()).toEqual(['log', 'merge']);
     const original = state.nodes.find((n) => n.id === 'yes')!;
-    expect(pasted.find((n) => n.id === 'log')!.position).toEqual({ x: original.position.x + 40, y: original.position.y + 40 });
+    expect(pasted.find((n) => n.id === 'log')!.position).toEqual({
+      x: original.position.x + 40,
+      y: original.position.y + 40,
+    });
     expect(state.edges.some((e) => e.source === 'log' && e.target === 'merge')).toBe(true);
     expect(state.edges).toHaveLength(7);
   });
@@ -169,8 +237,15 @@ describe('editor store', () => {
 
   it('removes edges of nodes removed through React Flow changes', () => {
     const store = setup();
-    store.getState().onNodesChange(new NodeChangeset<EditorNode>([{ type: 'remove', id: 'check' }]));
-    expect(store.getState().edges.map((e) => e.id).sort()).toEqual(['e4', 'e5', 'e6']);
+    store
+      .getState()
+      .onNodesChange(new NodeChangeset<EditorNode>([{ type: 'remove', id: 'check' }]));
+    expect(
+      store
+        .getState()
+        .edges.map((e) => e.id)
+        .sort(),
+    ).toEqual(['e4', 'e5', 'e6']);
     store.getState().undo();
     expect(store.getState().edges).toHaveLength(6);
   });
@@ -178,30 +253,57 @@ describe('editor store', () => {
   it('records one history entry per drag and marks dirty at drag end', () => {
     const store = setup();
     const v0 = store.getState().version;
-    store.getState().onNodesChange(new NodeChangeset<EditorNode>([{ type: 'position', id: 'no', position: { x: 50, y: 50 }, dragging: true }]));
-    store.getState().onNodesChange(new NodeChangeset<EditorNode>([{ type: 'position', id: 'no', position: { x: 60, y: 60 }, dragging: true }]));
+    store
+      .getState()
+      .onNodesChange(
+        new NodeChangeset<EditorNode>([
+          { type: 'position', id: 'no', position: { x: 50, y: 50 }, dragging: true },
+        ]),
+      );
+    store
+      .getState()
+      .onNodesChange(
+        new NodeChangeset<EditorNode>([
+          { type: 'position', id: 'no', position: { x: 60, y: 60 }, dragging: true },
+        ]),
+      );
     expect(store.getState().version).toBe(v0);
-    store.getState().onNodesChange(new NodeChangeset<EditorNode>([{ type: 'position', id: 'no', position: { x: 70, y: 70 }, dragging: false }]));
+    store
+      .getState()
+      .onNodesChange(
+        new NodeChangeset<EditorNode>([
+          { type: 'position', id: 'no', position: { x: 70, y: 70 }, dragging: false },
+        ]),
+      );
     expect(store.getState().past).toHaveLength(1);
     expect(store.getState().version).toBe(v0 + 1);
   });
 
   it('renames a node and rewrites edges and references', () => {
     const store = setup();
-    store.getState().updateNode('http', { config: { method: 'GET', url: 'https://x/{{ $nodes.join.output.branches }}' } });
+    store.getState().updateNode('http', {
+      config: { method: 'GET', url: 'https://x/{{ $nodes.join.output.branches }}' },
+    });
     expect(store.getState().renameNode('join', 'Bad Id')).toMatch(/lowercase/);
     expect(store.getState().renameNode('join', 'yes')).toMatch(/already/);
     expect(store.getState().renameNode('join', 'combined')).toBeNull();
     const s = store.getState();
-    expect(s.edges.filter((e) => e.source === 'combined' || e.target === 'combined')).toHaveLength(3);
-    expect(s.nodes.find((n) => n.id === 'http')!.data.config.url).toBe('https://x/{{ $nodes.combined.output.branches }}');
+    expect(s.edges.filter((e) => e.source === 'combined' || e.target === 'combined')).toHaveLength(
+      3,
+    );
+    expect(s.nodes.find((n) => n.id === 'http')!.data.config.url).toBe(
+      'https://x/{{ $nodes.combined.output.branches }}',
+    );
     expect(validateWorkflow(s.definition()).valid).toBe(true);
   });
 
   it('removes optional properties when patched with undefined', () => {
     const store = setup();
     store.getState().updateNode('http', { retryPolicy: undefined, timeoutMs: undefined });
-    const node = store.getState().definition().nodes.find((n) => n.id === 'http')!;
+    const node = store
+      .getState()
+      .definition()
+      .nodes.find((n) => n.id === 'http')!;
     expect(node).not.toHaveProperty('retryPolicy');
     expect(node).not.toHaveProperty('timeoutMs');
   });
@@ -211,11 +313,10 @@ describe('nextNodePosition', () => {
   it('places a clicked node to the right of the selected node without overlapping', async () => {
     const { nextNodePosition } = await import('./graph');
     expect(nextNodePosition([])).toBeNull();
-    const nodes = [
-      { position: { x: 0, y: 0 }, selected: true },
-      { position: { x: 300, y: 0 } },
-    ];
+    const nodes = [{ position: { x: 0, y: 0 }, selected: true }, { position: { x: 300, y: 0 } }];
     expect(nextNodePosition(nodes)).toEqual({ x: 300, y: 110 });
-    expect(nextNodePosition([{ position: { x: 0, y: 0 } }, { position: { x: 600, y: 40 } }])).toEqual({ x: 900, y: 40 });
+    expect(
+      nextNodePosition([{ position: { x: 0, y: 0 } }, { position: { x: 600, y: 40 } }]),
+    ).toEqual({ x: 900, y: 40 });
   });
 });

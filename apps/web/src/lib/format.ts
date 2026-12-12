@@ -38,7 +38,11 @@ export function shortId(id: string): string {
   return id.slice(-8);
 }
 
-export function durationBetween(start: string | null, end: string | null, now: number = Date.now()): number | null {
+export function durationBetween(
+  start: string | null,
+  end: string | null,
+  now: number = Date.now(),
+): number | null {
   if (!start) return null;
   return (end ? new Date(end).getTime() : now) - new Date(start).getTime();
 }

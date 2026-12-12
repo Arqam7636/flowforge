@@ -2,11 +2,11 @@
 
 ## Keyring
 
-* `FLOWFORGE_ENCRYPTION_KEYS` — comma-separated `keyId:base64(32 random bytes)` entries, e.g.
+- `FLOWFORGE_ENCRYPTION_KEYS` — comma-separated `keyId:base64(32 random bytes)` entries, e.g.
   `k2026a:Zm9v…,k2025b:YmFy…`. `keyId` matches `^[A-Za-z0-9_-]{1,32}$`.
-* `FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID` — the key used for **new** encryptions. All listed keys
+- `FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID` — the key used for **new** encryptions. All listed keys
   remain usable for decryption, which is what makes rotation possible.
-* Both the API (encrypts on write, decrypts webhook secrets for HMAC verification) and the
+- Both the API (encrypts on write, decrypts webhook secrets for HMAC verification) and the
   worker (decrypts credentials immediately before use) load the same keyring from deployment
   secrets. Production startup fails if the keyring is missing, a key is not exactly 32 bytes,
   the active key id is not in the ring, or a key equals the published development key.
@@ -19,21 +19,21 @@ AES-256-GCM, 96-bit random nonce per encryption (`crypto.randomBytes(12)` / `cry
 Associated data (UTF-8, `|`-separated) binds the ciphertext to its row so that copying it to
 another workspace, credential, type or version makes decryption fail:
 
-| Secret | Associated data |
-| ------ | --------------- |
-| Credential | `flowforge.credential.v1\|<workspaceId>\|<credentialId>\|<type>\|<version>` |
+| Secret                 | Associated data                                                             |
+| ---------------------- | --------------------------------------------------------------------------- |
+| Credential             | `flowforge.credential.v1\|<workspaceId>\|<credentialId>\|<type>\|<version>` |
 | Webhook signing secret | `flowforge.webhook-secret.v1\|<workspaceId>\|<endpointId>\|<secretVersion>` |
 
 Updating a credential increments `version` and re-encrypts with the active key.
 
 ## Plaintext payloads (JSON)
 
-| Type | Payload |
-| ---- | ------- |
-| `http_bearer` | `{"token": string}` |
-| `api_key` | `{"key": string}` (placement is configured on the HTTP node) |
-| `http_basic` | `{"username": string, "password": string}` |
-| `smtp` | `{"host": string, "port": int, "secure": bool, "username": string, "password": string, "from": string}` |
+| Type          | Payload                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `http_bearer` | `{"token": string}`                                                                                     |
+| `api_key`     | `{"key": string}` (placement is configured on the HTTP node)                                            |
+| `http_basic`  | `{"username": string, "password": string}`                                                              |
+| `smtp`        | `{"host": string, "port": int, "secure": bool, "username": string, "password": string, "from": string}` |
 
 ## Rotation
 

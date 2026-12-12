@@ -22,7 +22,16 @@ const pretty = (v: unknown) => (v === undefined ? '' : JSON.stringify(v, null, 2
  * JSON editor that only commits parseable values to the store. While the text does not parse,
  * the last valid value stays in the workflow and the error is shown inline.
  */
-export function JsonField({ label, value, onChange, hint, optional, expression, rows = 6, readOnly }: JsonFieldProps) {
+export function JsonField({
+  label,
+  value,
+  onChange,
+  hint,
+  optional,
+  expression,
+  rows = 6,
+  readOnly,
+}: JsonFieldProps) {
   const id = useId();
   const [text, setText] = useState(() => pretty(value));
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +82,9 @@ export function JsonField({ label, value, onChange, hint, optional, expression, 
             setError(null);
             onChange(parsed);
           } catch (err) {
-            setError(err instanceof Error ? `Not valid JSON yet: ${err.message}` : 'Not valid JSON yet');
+            setError(
+              err instanceof Error ? `Not valid JSON yet: ${err.message}` : 'Not valid JSON yet',
+            );
           }
         }}
       />
@@ -88,7 +99,9 @@ export function JsonField({ label, value, onChange, hint, optional, expression, 
             ))}
           </ul>
         ) : null}
-        {!error && issues.length === 0 && hint ? <p className="text-muted-foreground">{hint}</p> : null}
+        {!error && issues.length === 0 && hint ? (
+          <p className="text-muted-foreground">{hint}</p>
+        ) : null}
       </div>
     </div>
   );

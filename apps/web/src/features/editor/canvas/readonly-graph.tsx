@@ -1,4 +1,12 @@
-import { Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider, useNodesState, type NodeMouseHandler } from '@xyflow/react';
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  ReactFlow,
+  ReactFlowProvider,
+  useNodesState,
+  type NodeMouseHandler,
+} from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 import { useEffect, useMemo } from 'react';
 import type { WorkflowDefinition, WorkflowPresentation } from '@flowforge/workflow-schema';
@@ -20,9 +28,20 @@ interface ReadOnlyGraphProps {
 }
 
 /** Non-editable rendering of an immutable version, optionally overlaid with execution state. */
-export function ReadOnlyGraph({ definition, presentation, runtime, edgeStates, selectedNodeId, onNodeClick, ariaLabel }: ReadOnlyGraphProps) {
+export function ReadOnlyGraph({
+  definition,
+  presentation,
+  runtime,
+  edgeStates,
+  selectedNodeId,
+  onNodeClick,
+  ariaLabel,
+}: ReadOnlyGraphProps) {
   const colorMode = useTheme((s) => s.resolved);
-  const base = useMemo(() => definitionToGraph(definition, presentation), [definition, presentation]);
+  const base = useMemo(
+    () => definitionToGraph(definition, presentation),
+    [definition, presentation],
+  );
   // React Flow owns node state (including measured dimensions). Runtime overlays update only
   // `data`/`selected` in place; recreating node objects on every update (the page re-renders each
   // second while an execution is active) made React Flow treat them as unmeasured and hide them.
@@ -37,12 +56,22 @@ export function ReadOnlyGraph({ definition, presentation, runtime, edgeStates, s
         const selected = n.id === selectedNodeId;
         const prevRt = (n.data as { runtime?: NodeRuntime }).runtime;
         if (n.selected === selected && sameRuntime(prevRt, rt)) return n;
-        return { ...n, selected, data: rt ? { ...n.data, runtime: rt } : { ...n.data, runtime: undefined } };
+        return {
+          ...n,
+          selected,
+          data: rt ? { ...n.data, runtime: rt } : { ...n.data, runtime: undefined },
+        };
       }),
     );
   }, [runtime, selectedNodeId, setNodes, nodes.length]);
   const edges = useMemo<EditorEdge[]>(
-    () => base.edges.map((e) => ({ ...e, type: 'smoothstep', className: edgeStates?.[e.id] ?? undefined, focusable: false })),
+    () =>
+      base.edges.map((e) => ({
+        ...e,
+        type: 'smoothstep',
+        className: edgeStates?.[e.id] ?? undefined,
+        focusable: false,
+      })),
     [base.edges, edgeStates],
   );
   const handleClick: NodeMouseHandler<EditorNode> = (_e, node) => onNodeClick?.(node.id);
@@ -65,7 +94,12 @@ export function ReadOnlyGraph({ definition, presentation, runtime, edgeStates, s
         proOptions={{ hideAttribution: true }}
         aria-label={ariaLabel}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--canvas-dot)" />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={20}
+          size={1.2}
+          color="var(--canvas-dot)"
+        />
         <Controls showInteractive={false} position="bottom-left" />
       </ReactFlow>
     </ReactFlowProvider>
@@ -75,5 +109,11 @@ export function ReadOnlyGraph({ definition, presentation, runtime, edgeStates, s
 function sameRuntime(a: NodeRuntime | undefined, b: NodeRuntime | undefined): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.state === b.state && a.attempt === b.attempt && a.maxAttempts === b.maxAttempts && a.durationMs === b.durationMs && a.nextAttemptAt === b.nextAttemptAt;
+  return (
+    a.state === b.state &&
+    a.attempt === b.attempt &&
+    a.maxAttempts === b.maxAttempts &&
+    a.durationMs === b.durationMs &&
+    a.nextAttemptAt === b.nextAttemptAt
+  );
 }

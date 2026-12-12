@@ -1,28 +1,92 @@
 {
-  "context": { "trigger": { "body": { "n": 5, "s": "hello world", "arr": [1, { "a": 2 }], "obj": { "k": 1 }, "nil": null, "flag": true } }, "nodes": {}, "vars": {} },
+  "context": {
+    "trigger": {
+      "body": {
+        "n": 5,
+        "s": "hello world",
+        "arr": [1, { "a": 2 }],
+        "obj": { "k": 1 },
+        "nil": null,
+        "flag": true
+      }
+    },
+    "nodes": {},
+    "vars": {}
+  },
   "cases": [
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "eq", "right": 5 }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.n }}", "op": "eq", "right": 5.0 }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.n }}", "op": "eq", "right": "5" }, "expected": false },
-    { "condition": { "left": "{{ $trigger.body.obj }}", "op": "eq", "right": { "k": 1 } }, "expected": true },
+    {
+      "condition": { "left": "{{ $trigger.body.n }}", "op": "eq", "right": 5.0 },
+      "expected": true
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.n }}", "op": "eq", "right": "5" },
+      "expected": false
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.obj }}", "op": "eq", "right": { "k": 1 } },
+      "expected": true
+    },
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "neq", "right": 6 }, "expected": true },
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "gt", "right": 4 }, "expected": true },
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "gte", "right": 5 }, "expected": true },
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "lt", "right": 5 }, "expected": false },
     { "condition": { "left": "{{ $trigger.body.n }}", "op": "lte", "right": 5 }, "expected": true },
     { "condition": { "left": "b", "op": "gt", "right": "a" }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.n }}", "op": "gt", "right": "4" }, "expected": false },
-    { "condition": { "left": "{{ $trigger.body.s }}", "op": "contains", "right": "world" }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.arr }}", "op": "contains", "right": { "a": 2 } }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.obj }}", "op": "contains", "right": "k" }, "expected": true },
-    { "condition": { "left": "{{ $trigger.body.n }}", "op": "contains", "right": 5 }, "expected": false },
+    {
+      "condition": { "left": "{{ $trigger.body.n }}", "op": "gt", "right": "4" },
+      "expected": false
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.s }}", "op": "contains", "right": "world" },
+      "expected": true
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.arr }}", "op": "contains", "right": { "a": 2 } },
+      "expected": true
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.obj }}", "op": "contains", "right": "k" },
+      "expected": true
+    },
+    {
+      "condition": { "left": "{{ $trigger.body.n }}", "op": "contains", "right": 5 },
+      "expected": false
+    },
     { "condition": { "left": "{{ $trigger.body.nil }}", "op": "exists" }, "expected": false },
     { "condition": { "left": "{{ $trigger.body.missing }}", "op": "exists" }, "expected": false },
-    { "condition": { "left": "{{ $trigger.body.missing }}", "op": "not_exists" }, "expected": true },
+    {
+      "condition": { "left": "{{ $trigger.body.missing }}", "op": "not_exists" },
+      "expected": true
+    },
     { "condition": { "left": "{{ $trigger.body.flag }}", "op": "exists" }, "expected": true },
-    { "condition": { "all": [{ "left": "{{ $trigger.body.flag }}", "op": "eq", "right": true }, { "left": "{{ $trigger.body.n }}", "op": "gt", "right": 1 }] }, "expected": true },
-    { "condition": { "any": [{ "left": 1, "op": "eq", "right": 2 }, { "left": "{{ $trigger.body.missing }}", "op": "eq", "right": 1 }] }, "expectedError": "missing-value" },
-    { "condition": { "any": [{ "left": 1, "op": "eq", "right": 1 }, { "left": "{{ $trigger.body.missing }}", "op": "eq", "right": 1 }] }, "expected": true },
+    {
+      "condition": {
+        "all": [
+          { "left": "{{ $trigger.body.flag }}", "op": "eq", "right": true },
+          { "left": "{{ $trigger.body.n }}", "op": "gt", "right": 1 }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "condition": {
+        "any": [
+          { "left": 1, "op": "eq", "right": 2 },
+          { "left": "{{ $trigger.body.missing }}", "op": "eq", "right": 1 }
+        ]
+      },
+      "expectedError": "missing-value"
+    },
+    {
+      "condition": {
+        "any": [
+          { "left": 1, "op": "eq", "right": 1 },
+          { "left": "{{ $trigger.body.missing }}", "op": "eq", "right": 1 }
+        ]
+      },
+      "expected": true
+    },
     { "condition": { "not": { "left": 1, "op": "eq", "right": 1 } }, "expected": false }
   ]
 }

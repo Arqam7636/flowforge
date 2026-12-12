@@ -5,6 +5,7 @@
 ## How it was verified
 
 <!-- Commands you ran and their results. Do not claim checks you did not run. -->
+
 - [ ] `make verify`
 - [ ] `make test-integration` (if engine/API/database behaviour changed)
 - [ ] `make test-e2e` (if user journeys changed)

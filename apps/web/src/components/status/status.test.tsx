@@ -5,7 +5,10 @@ import { EXECUTION_STATUS_META, NODE_STATE_META, isExecutionActive } from './sta
 
 describe('status presentation', () => {
   it('has a label, tone and icon for every execution status and node state', () => {
-    for (const meta of [...Object.values(EXECUTION_STATUS_META), ...Object.values(NODE_STATE_META)]) {
+    for (const meta of [
+      ...Object.values(EXECUTION_STATUS_META),
+      ...Object.values(NODE_STATE_META),
+    ]) {
       expect(meta.label.length).toBeGreaterThan(0);
       expect(meta.tone).toBeTruthy();
       expect(meta.icon).toBeTruthy();

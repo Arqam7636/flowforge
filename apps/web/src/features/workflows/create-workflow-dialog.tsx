@@ -17,21 +17,46 @@ const schema = z.object({
   trigger: z.enum(['manual_trigger', 'webhook_trigger', 'schedule_trigger']),
 });
 
-function starterDefinition(trigger: z.infer<typeof schema>['trigger']): Schemas['WorkflowDefinition'] {
-  const config = trigger === 'schedule_trigger' ? { cron: '0 9 * * 1-5', timezone: 'UTC', missedRunPolicy: 'catch_up_one' } : {};
-  return { schemaVersion: 1, nodes: [{ id: 'trigger', type: trigger, typeVersion: 1, config }], edges: [] };
+function starterDefinition(
+  trigger: z.infer<typeof schema>['trigger'],
+): Schemas['WorkflowDefinition'] {
+  const config =
+    trigger === 'schedule_trigger'
+      ? { cron: '0 9 * * 1-5', timezone: 'UTC', missedRunPolicy: 'catch_up_one' }
+      : {};
+  return {
+    schemaVersion: 1,
+    nodes: [{ id: 'trigger', type: trigger, typeVersion: 1, config }],
+    edges: [],
+  };
 }
 
-export function CreateWorkflowDialog({ open, onOpenChange, workspaceId }: { open: boolean; onOpenChange: (o: boolean) => void; workspaceId: string }) {
+export function CreateWorkflowDialog({
+  open,
+  onOpenChange,
+  workspaceId,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  workspaceId: string;
+}) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { name: '', description: '', trigger: 'manual_trigger' } });
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '', description: '', trigger: 'manual_trigger' },
+  });
   const create = useMutation({
     mutationFn: (v: z.infer<typeof schema>) =>
       unwrap(
         api.POST('/workspaces/{workspaceId}/workflows', {
           params: { path: { workspaceId } },
-          body: { name: v.name, description: v.description, definition: starterDefinition(v.trigger), presentation: { nodes: { trigger: { x: 0, y: 0 } } } },
+          body: {
+            name: v.name,
+            description: v.description,
+            definition: starterDefinition(v.trigger),
+            presentation: { nodes: { trigger: { x: 0, y: 0 } } },
+          },
         }),
       ),
     onSuccess: (wf) => {
@@ -45,8 +70,16 @@ export function CreateWorkflowDialog({ open, onOpenChange, workspaceId }: { open
   const e = form.formState.errors;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Create workflow" description="Start from a trigger; add the rest in the editor." size="md">
-        <form noValidate onSubmit={form.handleSubmit((v) => create.mutate(v))} className="flex flex-col gap-4">
+      <DialogContent
+        title="Create workflow"
+        description="Start from a trigger; add the rest in the editor."
+        size="md"
+      >
+        <form
+          noValidate
+          onSubmit={form.handleSubmit((v) => create.mutate(v))}
+          className="flex flex-col gap-4"
+        >
           <FormError message={create.isError ? errorMessage(create.error) : null} />
           <Field id="wf-name" label="Name" error={e.name?.message}>
             <Input id="wf-name" autoFocus {...form.register('name')} />

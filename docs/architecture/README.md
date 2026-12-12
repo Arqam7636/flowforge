@@ -3,9 +3,9 @@
 FlowForge is a self-hostable workflow orchestration platform made of a TypeScript control plane,
 a Go execution plane, PostgreSQL as the source of truth and Redis as transport.
 
-* Normative specs: [execution semantics](execution-semantics.md), [expressions](expressions.md),
+- Normative specs: [execution semantics](execution-semantics.md), [expressions](expressions.md),
   [data model](data-model.md), [credential encryption](../security/credential-encryption.md).
-* Decisions: [ADRs](../adr/README.md). Deep dives: [docs/deep-dives](../deep-dives/README.md).
+- Decisions: [ADRs](../adr/README.md). Deep dives: [docs/deep-dives](../deep-dives/README.md).
 
 ## 1. System context
 
@@ -47,16 +47,16 @@ flowchart TB
     worker -->|SSRF-safe HTTP, SMTP| ext[(External services)]
 ```
 
-| Data | Written by | Read by |
-| ---- | ---------- | ------- |
-| users, sessions, workspaces, members, invitations, audit | API | API |
-| workflows, drafts, versions, credentials, webhook endpoints | API | API, engine (read) |
-| executions (create, cancel request) | API, scheduler | all |
-| executions (all other transitions), node_executions, execution_edges, node_attempts | orchestrator, worker (fenced) | API (read) |
-| execution_events | API (first event), engine | API → SSE |
-| outbox_events | API, engine | orchestrator relay |
-| workflow_schedules.cron/tz/enabled | API | scheduler |
-| workflow_schedules.next/last fire, scheduled_occurrences | scheduler | API (read) |
+| Data                                                                                | Written by                    | Read by            |
+| ----------------------------------------------------------------------------------- | ----------------------------- | ------------------ |
+| users, sessions, workspaces, members, invitations, audit                            | API                           | API                |
+| workflows, drafts, versions, credentials, webhook endpoints                         | API                           | API, engine (read) |
+| executions (create, cancel request)                                                 | API, scheduler                | all                |
+| executions (all other transitions), node_executions, execution_edges, node_attempts | orchestrator, worker (fenced) | API (read)         |
+| execution_events                                                                    | API (first event), engine     | API → SSE          |
+| outbox_events                                                                       | API, engine                   | orchestrator relay |
+| workflow_schedules.cron/tz/enabled                                                  | API                           | scheduler          |
+| workflow_schedules.next/last fire, scheduled_occurrences                            | scheduler                     | API (read)         |
 
 ## 3. Execution lifecycle
 

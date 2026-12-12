@@ -74,13 +74,13 @@ apps/web/src
 
 ## Verification (commands run on this machine, Node 24.24.0)
 
-| Command | Result |
-| ------- | ------ |
-| `pnpm --filter @flowforge/web typecheck` | pass |
-| `pnpm exec eslint apps/web --max-warnings 0` (repo root) | pass (0 problems) |
-| `pnpm --filter @flowforge/web test` | **72 tests in 8 files, all passing** |
-| `pnpm --filter @flowforge/web build` | pass, no chunk-size warnings |
-| `vitest run --coverage` | overall lines 25.2 % (pages/components are not unit-tested); core logic: `model/connection.ts` 100 % lines, `model/store.ts` 91.7 %, `model/graph.ts` 89.6 %, `model/draft-saver.ts` 85.4 %, `edge-states.ts` 100 % |
+| Command                                                  | Result                                                                                                                                                                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter @flowforge/web typecheck`                 | pass                                                                                                                                                                                                                |
+| `pnpm exec eslint apps/web --max-warnings 0` (repo root) | pass (0 problems)                                                                                                                                                                                                   |
+| `pnpm --filter @flowforge/web test`                      | **72 tests in 8 files, all passing**                                                                                                                                                                                |
+| `pnpm --filter @flowforge/web build`                     | pass, no chunk-size warnings                                                                                                                                                                                        |
+| `vitest run --coverage`                                  | overall lines 25.2 % (pages/components are not unit-tested); core logic: `model/connection.ts` 100 % lines, `model/store.ts` 91.7 %, `model/graph.ts` 89.6 %, `model/draft-saver.ts` 85.4 %, `edge-states.ts` 100 % |
 
 Tests cover: graph ↔ definition round trip (runtime/selection never leak), auto-layout, id
 generation, ancestors; connection rules (triggers, fan-in, duplicates, cycles, handles); editor
@@ -94,15 +94,15 @@ import parsing; open-redirect protection for `?next=`; formatting helpers.
 
 Bundle (minified / gzip, KiB), from `vite build`:
 
-| Chunk | Size | gzip |
-| ----- | ---- | ---- |
-| `framework` (react, react-dom, react-router) | 315.7 | 99.6 |
-| `index` (app shell, query, radix, sonner) | 155.6 | 49.2 |
-| `readonly-graph` (@xyflow/react + canvas) | 244.1 | 83.1 |
+| Chunk                                                   | Size  | gzip  |
+| ------------------------------------------------------- | ----- | ----- |
+| `framework` (react, react-dom, react-router)            | 315.7 | 99.6  |
+| `index` (app shell, query, radix, sonner)               | 155.6 | 49.2  |
+| `readonly-graph` (@xyflow/react + canvas)               | 244.1 | 83.1  |
 | `executions-chart` (Recharts, lazy inside the overview) | 404.5 | 113.7 |
-| `editor-page` | 95.9 | 30.4 |
-| `schemas` (Zod, only on form routes) | 90.5 | 25.6 |
-| CSS | 46.7 | 9.3 |
+| `editor-page`                                           | 95.9  | 30.4  |
+| `schemas` (Zod, only on form routes)                    | 90.5  | 25.6  |
+| CSS                                                     | 46.7  | 9.3   |
 
 The editor, React Flow, Recharts, Zod and the precompiled workflow validators are all outside the
 initial chunk. `vite.config.ts` marks `packages/contracts` and `packages/workflow-schema` as
@@ -127,15 +127,15 @@ form-action 'self';
 frame-ancestors 'none'
 ```
 
-* `style-src 'unsafe-inline'` is needed for style **attributes** set by React Flow (node
+- `style-src 'unsafe-inline'` is needed for style **attributes** set by React Flow (node
   transforms), Recharts and Radix (popper positioning). No `<style>` injection or inline `<script>`
   is used; the theme class is applied from `main.tsx`, not an inline script.
-* `script-src` has no `'unsafe-eval'`: workflow JSON Schemas are precompiled (ajv standalone), and
+- `script-src` has no `'unsafe-eval'`: workflow JSON Schemas are precompiled (ajv standalone), and
   Zod runs in `jitless` mode (`src/lib/zod.ts`) so it never probes `new Function`. The only other
   `Function(...)` in the bundle (decimal.js-light inside Recharts) is unreachable in browsers.
-* Fonts (IBM Plex Sans/Mono via `@fontsource`) are bundled and served from the same origin.
-* The API and SSE stream are same-origin (`/api/v1`), so `connect-src 'self'` suffices.
-* No `dangerouslySetInnerHTML`, `eval` or `new Function` exists in `apps/web/src`; workflow
+- Fonts (IBM Plex Sans/Mono via `@fontsource`) are bundled and served from the same origin.
+- The API and SSE stream are same-origin (`/api/v1`), so `connect-src 'self'` suffices.
+- No `dangerouslySetInnerHTML`, `eval` or `new Function` exists in `apps/web/src`; workflow
   inputs and outputs are rendered as escaped text.
 
 ## Contract gaps found (packages were not changed)
@@ -176,13 +176,13 @@ That behaviour is driven by a `max-width: 767px` media query and the read-only e
 
 ## Known limitations
 
-* Not yet run end to end against `apps/api` + engine; Playwright journeys are pending integration.
-* Overall unit coverage is low for page components (behaviour there is meant to be covered by
+- Not yet run end to end against `apps/api` + engine; Playwright journeys are pending integration.
+- Overall unit coverage is low for page components (behaviour there is meant to be covered by
   Playwright); core editor/stream/save logic is unit-tested.
-* WCAG 2.2 AA is targeted (labelled controls, focus rings, keyboard-operable menus and dialogs,
+- WCAG 2.2 AA is targeted (labelled controls, focus rings, keyboard-operable menus and dialogs,
   text + icon for every state, `aria-live` for save and execution status, reduced motion) but has
   not been audited with an automated checker (e.g. axe) or a screen reader.
-* The canvas itself is pointer-oriented: keyboard users can add, find, focus and delete nodes
+- The canvas itself is pointer-oriented: keyboard users can add, find, focus and delete nodes
   (command palette, Delete) and edit everything in the inspector, but cannot create connections by
   keyboard.
-* Import shows local validation issues but cannot verify credential ids; exports strip them.
+- Import shows local validation issues but cannot verify credential ids; exports strip them.

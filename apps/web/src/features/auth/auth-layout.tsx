@@ -2,7 +2,17 @@ import { type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '@/components/brand/logo';
 
-export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+export function AuthLayout({
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="px-6 py-5">
@@ -25,7 +35,10 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] text-danger">
+    <p
+      role="alert"
+      className="rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] text-danger"
+    >
       {message}
     </p>
   );

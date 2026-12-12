@@ -14,7 +14,16 @@ interface ExpressionInputProps {
 }
 
 /** Text field that accepts `{{ reference }}` templates and validates them as you type. */
-export function ExpressionInput({ label, value, onChange, placeholder, hint, multiline, readOnly, id: givenId }: ExpressionInputProps) {
+export function ExpressionInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  hint,
+  multiline,
+  readOnly,
+  id: givenId,
+}: ExpressionInputProps) {
   const autoId = useId();
   const id = givenId ?? autoId;
   const issues = analyzeExpression(value).issues;
@@ -34,8 +43,15 @@ export function ExpressionInput({ label, value, onChange, placeholder, hint, mul
       <label htmlFor={id} className="text-[13px] font-medium">
         {label}
       </label>
-      {multiline ? <Textarea rows={4} className="font-mono text-xs" {...common} /> : <Input className="font-mono text-xs" {...common} />}
-      <p id={describedBy} className={issues.length ? 'text-xs text-danger' : 'text-xs text-muted-foreground'}>
+      {multiline ? (
+        <Textarea rows={4} className="font-mono text-xs" {...common} />
+      ) : (
+        <Input className="font-mono text-xs" {...common} />
+      )}
+      <p
+        id={describedBy}
+        className={issues.length ? 'text-xs text-danger' : 'text-xs text-muted-foreground'}
+      >
         {issues.length ? issues[0]!.message : hint}
       </p>
     </div>

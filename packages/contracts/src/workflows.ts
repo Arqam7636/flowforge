@@ -9,11 +9,29 @@ import { JsonValue, Timestamp, UserRef, Uuid } from './common.js';
 export const WorkflowDefinitionBody = z
   .looseObject({
     schemaVersion: z.number().int(),
-    nodes: z.array(z.looseObject({ id: z.string(), type: z.string(), typeVersion: z.number().int(), config: z.record(z.string(), z.unknown()) })),
-    edges: z.array(z.looseObject({ id: z.string(), source: z.string(), target: z.string(), sourceHandle: z.string(), targetHandle: z.string() })),
+    nodes: z.array(
+      z.looseObject({
+        id: z.string(),
+        type: z.string(),
+        typeVersion: z.number().int(),
+        config: z.record(z.string(), z.unknown()),
+      }),
+    ),
+    edges: z.array(
+      z.looseObject({
+        id: z.string(),
+        source: z.string(),
+        target: z.string(),
+        sourceHandle: z.string(),
+        targetHandle: z.string(),
+      }),
+    ),
     settings: z.record(z.string(), z.unknown()).optional(),
   })
-  .meta({ id: 'WorkflowDefinition', description: 'See packages/workflow-schema/schema/workflow.v1.schema.json.' });
+  .meta({
+    id: 'WorkflowDefinition',
+    description: 'See packages/workflow-schema/schema/workflow.v1.schema.json.',
+  });
 
 export const WorkflowPresentationBody = z
   .looseObject({
@@ -72,7 +90,9 @@ export const WorkflowDraft = z
   })
   .meta({ id: 'WorkflowDraft' });
 
-export const WorkflowDetail = WorkflowSummary.extend({ draft: WorkflowDraft }).meta({ id: 'WorkflowDetail' });
+export const WorkflowDetail = WorkflowSummary.extend({ draft: WorkflowDraft }).meta({
+  id: 'WorkflowDetail',
+});
 export type WorkflowDetail = z.infer<typeof WorkflowDetail>;
 
 export const ListWorkflowsQuery = z.object({
@@ -96,13 +116,19 @@ export const UpdateWorkflowRequest = z
   .object({
     name: z.string().trim().min(1).max(120).optional(),
     description: z.string().max(2000).optional(),
-    status: WorkflowStatus.optional().describe('Set to "archived" to archive, "active" to restore.'),
+    status: WorkflowStatus.optional().describe(
+      'Set to "archived" to archive, "active" to restore.',
+    ),
   })
   .meta({ id: 'UpdateWorkflowRequest' });
 
 export const SaveDraftRequest = z
   .object({
-    revision: z.number().int().min(1).describe('The draft revision this edit is based on (optimistic concurrency).'),
+    revision: z
+      .number()
+      .int()
+      .min(1)
+      .describe('The draft revision this edit is based on (optimistic concurrency).'),
     definition: WorkflowDefinitionBody,
     presentation: WorkflowPresentationBody.default({}),
   })
@@ -113,11 +139,15 @@ export const SaveDraftResponse = z
   .meta({ id: 'SaveDraftResponse' });
 
 export const ValidateRequest = z
-  .object({ definition: WorkflowDefinitionBody.optional().describe('Omit to validate the stored draft.') })
+  .object({
+    definition: WorkflowDefinitionBody.optional().describe('Omit to validate the stored draft.'),
+  })
   .meta({ id: 'ValidateRequest' });
 
 export const PublishRequest = z
-  .object({ revision: z.number().int().min(1).describe('Draft revision to publish; must be current.') })
+  .object({
+    revision: z.number().int().min(1).describe('Draft revision to publish; must be current.'),
+  })
   .meta({ id: 'PublishRequest' });
 
 export const WorkflowVersionSummary = z
@@ -147,7 +177,9 @@ export const PublishResponse = z
   .meta({ id: 'PublishResponse' });
 
 export const RestoreVersionRequest = z
-  .object({ revision: z.number().int().min(1).describe('Current draft revision (optimistic concurrency).') })
+  .object({
+    revision: z.number().int().min(1).describe('Current draft revision (optimistic concurrency).'),
+  })
   .meta({ id: 'RestoreVersionRequest' });
 
 export const DuplicateWorkflowRequest = z
@@ -165,7 +197,9 @@ export const WorkflowExport = z
     requiredCredentials: z
       .array(z.object({ nodeId: z.string(), field: z.string() }))
       .default([])
-      .describe('Credential references are removed on export and must be re-selected after import.'),
+      .describe(
+        'Credential references are removed on export and must be re-selected after import.',
+      ),
   })
   .meta({ id: 'WorkflowExport' });
 
@@ -176,6 +210,11 @@ export const ImportWorkflowRequest = z
 export const RunWorkflowRequest = z
   .object({
     input: JsonValue.default({}).describe('Becomes $trigger.body.'),
-    version: z.number().int().min(1).optional().describe('Published version to run; defaults to the latest.'),
+    version: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe('Published version to run; defaults to the latest.'),
   })
   .meta({ id: 'RunWorkflowRequest' });

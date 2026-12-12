@@ -4,7 +4,11 @@ import { makeUser, renderWithProviders } from '@/test/render';
 import { WorkspaceLayout } from './app-shell';
 
 const routes = [
-  { path: '/w/:workspaceId', element: <WorkspaceLayout />, children: [{ index: true, element: <p>content</p> }] },
+  {
+    path: '/w/:workspaceId',
+    element: <WorkspaceLayout />,
+    children: [{ index: true, element: <p>content</p> }],
+  },
   { path: '/', element: <p>home</p> },
 ];
 
@@ -12,7 +16,15 @@ describe('workspace navigation (UI hints only; the API enforces access)', () => 
   it('shows credentials, webhooks and settings links to admins', () => {
     renderWithProviders(routes, { path: '/w/ws-1', me: makeUser('admin') });
     const nav = screen.getAllByRole('navigation', { name: 'Workspace' })[0]!;
-    for (const name of ['Overview', 'Workflows', 'Executions', 'Schedules', 'Webhooks', 'Credentials', 'Settings']) {
+    for (const name of [
+      'Overview',
+      'Workflows',
+      'Executions',
+      'Schedules',
+      'Webhooks',
+      'Credentials',
+      'Settings',
+    ]) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     }
   });

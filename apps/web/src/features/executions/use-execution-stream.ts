@@ -3,11 +3,23 @@ import { useEffect, useReducer, useRef } from 'react';
 import { SSE_EVENTS } from '@flowforge/contracts';
 import { api, unwrap } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
-import { executionStatusForEvent, initialStreamState, nodeStateForEvent, reconnectDelay, streamReducer, type ExecutionEvent } from './stream-reducer';
+import {
+  executionStatusForEvent,
+  initialStreamState,
+  nodeStateForEvent,
+  reconnectDelay,
+  streamReducer,
+  type ExecutionEvent,
+} from './stream-reducer';
 
 const MAX_BACKFILL_PAGES = 25;
 
-async function fetchEventsAfter(workspaceId: string, executionId: string, after: number, signal: AbortSignal): Promise<ExecutionEvent[]> {
+async function fetchEventsAfter(
+  workspaceId: string,
+  executionId: string,
+  after: number,
+  signal: AbortSignal,
+): Promise<ExecutionEvent[]> {
   const out: ExecutionEvent[] = [];
   let cursor = after;
   for (let page = 0; page < MAX_BACKFILL_PAGES; page++) {
@@ -50,9 +62,12 @@ export function useExecutionStream(workspaceId: string, executionId: string, act
     }, 400);
   };
 
-  useEffect(() => () => {
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!state.needsSnapshot) return;
@@ -61,7 +76,12 @@ export function useExecutionStream(workspaceId: string, executionId: string, act
       const detail = await qc.fetchQuery({
         queryKey: qk.execution(workspaceId, executionId),
         queryFn: ({ signal }) =>
-          unwrap(api.GET('/workspaces/{workspaceId}/executions/{executionId}', { params: { path: { workspaceId, executionId } }, signal })),
+          unwrap(
+            api.GET('/workspaces/{workspaceId}/executions/{executionId}', {
+              params: { path: { workspaceId, executionId } },
+              signal,
+            }),
+          ),
       });
       // Continue from the snapshot: events older than it are no longer retained.
       dispatch({ type: 'snapshot-loaded', lastEventSeq: detail.lastEventSeq });
@@ -80,13 +100,17 @@ export function useExecutionStream(workspaceId: string, executionId: string, act
     const onEvents = (events: ExecutionEvent[]) => {
       if (events.length === 0) return;
       dispatch({ type: 'events', events });
-      const status = events.map((e) => executionStatusForEvent(e.type)).filter(Boolean).at(-1);
+      const status = events
+        .map((e) => executionStatusForEvent(e.type))
+        .filter(Boolean)
+        .at(-1);
       if (status) {
         qc.setQueryData(qk.execution(workspaceId, executionId), (old: unknown) =>
           old && typeof old === 'object' ? { ...(old as object), status } : old,
         );
       }
-      if (events.some((e) => nodeStateForEvent(e.type) || executionStatusForEvent(e.type))) scheduleRefresh();
+      if (events.some((e) => nodeStateForEvent(e.type) || executionStatusForEvent(e.type)))
+        scheduleRefresh();
     };
 
     const open = () => {
@@ -136,7 +160,9 @@ export function useExecutionStream(workspaceId: string, executionId: string, act
 
     (async () => {
       try {
-        onEvents(await fetchEventsAfter(workspaceId, executionId, lastSeqRef.current, controller.signal));
+        onEvents(
+          await fetchEventsAfter(workspaceId, executionId, lastSeqRef.current, controller.signal),
+        );
       } catch (err) {
         if (controller.signal.aborted) return;
         dispatch({ type: 'connection', status: 'error' });

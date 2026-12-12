@@ -14,12 +14,12 @@ Only the latest release receives security fixes during the 1.x series.
 
 ## Scope notes
 
-* FlowForge executes **no user-supplied code**; reports of expression-language escapes are in scope
+- FlowForge executes **no user-supplied code**; reports of expression-language escapes are in scope
   and highly valued.
-* SSRF bypasses of the HTTP Request node, cross-workspace access, credential disclosure and
+- SSRF bypasses of the HTTP Request node, cross-workspace access, credential disclosure and
   webhook signature bypasses are in scope.
-* Issues requiring a misconfigured production deployment that the startup validation would have
-  rejected are out of scope; issues where the validation *fails* to reject unsafe settings are in
+- Issues requiring a misconfigured production deployment that the startup validation would have
+  rejected are out of scope; issues where the validation _fails_ to reject unsafe settings are in
   scope.
 
 ## Security documentation

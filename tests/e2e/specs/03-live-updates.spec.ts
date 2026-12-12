@@ -6,11 +6,25 @@ const slowChain = (ms: number) => ({
   schemaVersion: 1,
   nodes: [
     node('trigger', 'manual_trigger', {}),
-    node('first', 'http_request', { method: 'GET', url: `${FIXTURES}/slow?ms=${ms}` }, { timeoutMs: 60000 }),
-    node('second', 'http_request', { method: 'GET', url: `${FIXTURES}/slow?ms=${ms}` }, { timeoutMs: 60000 }),
+    node(
+      'first',
+      'http_request',
+      { method: 'GET', url: `${FIXTURES}/slow?ms=${ms}` },
+      { timeoutMs: 60000 },
+    ),
+    node(
+      'second',
+      'http_request',
+      { method: 'GET', url: `${FIXTURES}/slow?ms=${ms}` },
+      { timeoutMs: 60000 },
+    ),
     node('done', 'log', { message: 'finished' }),
   ],
-  edges: [edge('e1', 'trigger', 'first'), edge('e2', 'first', 'second'), edge('e3', 'second', 'done')],
+  edges: [
+    edge('e1', 'trigger', 'first'),
+    edge('e2', 'first', 'second'),
+    edge('e3', 'second', 'done'),
+  ],
 });
 
 async function setup(page: Page, baseURL: string) {
@@ -20,7 +34,8 @@ async function setup(page: Page, baseURL: string) {
   api.workspaceId = workspaceId;
   return { api, workspaceId };
 }
-const card = (page: Page, id: string) => page.getByRole('application', { name: 'Execution graph' }).getByTestId(`node-${id}`);
+const card = (page: Page, id: string) =>
+  page.getByRole('application', { name: 'Execution graph' }).getByTestId(`node-${id}`);
 
 test('node states update live without reloading', async ({ page, baseURL }) => {
   const { api, workspaceId } = await setup(page, baseURL!);
@@ -36,7 +51,11 @@ test('node states update live without reloading', async ({ page, baseURL }) => {
   expect(navigations, 'updates must arrive over SSE, not by reloading').toBe(0);
 });
 
-test('stream reconnects after a network interruption and backfills missed events', async ({ page, baseURL, context }) => {
+test('stream reconnects after a network interruption and backfills missed events', async ({
+  page,
+  baseURL,
+  context,
+}) => {
   const { api, workspaceId } = await setup(page, baseURL!);
   const wf = await api.createPublished('Reconnect chain', slowChain(2000));
   const ex = await api.run(wf.id);
@@ -44,14 +63,20 @@ test('stream reconnects after a network interruption and backfills missed events
   await expect(card(page, 'first')).toContainText('Running', { timeout: 15_000 });
   await context.setOffline(true);
   // While offline the execution keeps progressing on the server.
-  await expect.poll(async () => (await api.get(`/workspaces/${workspaceId}/executions/${ex.id}`)).body.status, { timeout: 30_000 }).toBe('SUCCEEDED');
+  await expect
+    .poll(
+      async () => (await api.get(`/workspaces/${workspaceId}/executions/${ex.id}`)).body.status,
+      { timeout: 30_000 },
+    )
+    .toBe('SUCCEEDED');
   await context.setOffline(false);
   await expect(page.getByText('Execution status: Succeeded')).toBeVisible({ timeout: 30_000 });
   await expect(card(page, 'done')).toContainText('Succeeded');
   const timeline = page.getByRole('list', { name: 'Execution timeline' });
   await expect(timeline).toContainText('Execution succeeded');
   // Every persisted event is shown exactly once (no gaps, no duplicates after reconnect).
-  const events = (await api.get(`/workspaces/${workspaceId}/executions/${ex.id}/events?limit=500`)).body.items;
+  const events = (await api.get(`/workspaces/${workspaceId}/executions/${ex.id}/events?limit=500`))
+    .body.items;
   await expect(timeline.getByRole('listitem')).toHaveCount(events.length);
 });
 

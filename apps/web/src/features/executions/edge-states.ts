@@ -7,7 +7,13 @@ interface NodeInfo {
   output?: unknown;
 }
 
-const NOT_SUCCESS_TERMINAL = new Set<NodeState>(['FAILED', 'SKIPPED', 'CANCELLED', 'TIMED_OUT', 'OUTCOME_UNKNOWN']);
+const NOT_SUCCESS_TERMINAL = new Set<NodeState>([
+  'FAILED',
+  'SKIPPED',
+  'CANCELLED',
+  'TIMED_OUT',
+  'OUTCOME_UNKNOWN',
+]);
 
 /**
  * Mirrors the orchestrator's edge resolution for display: a succeeded node activates its

@@ -28,7 +28,10 @@ export default defineConfig({
         codeSplitting: {
           // Framework code changes rarely; keep it in its own long-cached chunk.
           groups: [
-            { name: 'framework', test: /node_modules[\\/]\.pnpm[\\/](react|react-dom|react-router|scheduler)@/ },
+            {
+              name: 'framework',
+              test: /node_modules[\\/]\.pnpm[\\/](react|react-dom|react-router|scheduler)@/,
+            },
             { name: 'data', test: /node_modules[\\/]\.pnpm[\\/]@tanstack\+/ },
           ],
         },

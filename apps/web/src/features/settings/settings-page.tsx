@@ -25,7 +25,12 @@ import { api, errorMessage, unwrap, type Schemas } from '@/lib/api';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { qk } from '@/lib/query-keys';
 
-const ROLE_LABEL: Record<Role, string> = { owner: 'Owner', admin: 'Admin', developer: 'Developer', viewer: 'Viewer' };
+const ROLE_LABEL: Record<Role, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  developer: 'Developer',
+  viewer: 'Viewer',
+};
 const ROLE_HELP: Record<Role, string> = {
   owner: 'Everything, including transferring ownership.',
   admin: 'Members, credentials, workflows and audit log.',
@@ -38,15 +43,22 @@ function GeneralTab({ workspaceId }: { workspaceId: string }) {
   const canUpdate = useCan(workspaceId, 'workspace.update');
   const ws = useQuery({
     queryKey: qk.workspace(workspaceId),
-    queryFn: ({ signal }) => unwrap(api.GET('/workspaces/{workspaceId}', { params: { path: { workspaceId } }, signal })),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/workspaces/{workspaceId}', { params: { path: { workspaceId } }, signal })),
   });
-  const schema = z.object({ name: z.string().trim().min(1, 'Enter a name.').max(100), maxConcurrentExecutions: z.coerce.number().int().min(1).max(10000) });
+  const schema = z.object({
+    name: z.string().trim().min(1, 'Enter a name.').max(100),
+    maxConcurrentExecutions: z.coerce.number().int().min(1).max(10000),
+  });
   const form = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
-    values: ws.data ? { name: ws.data.name, maxConcurrentExecutions: ws.data.maxConcurrentExecutions } : undefined,
+    values: ws.data
+      ? { name: ws.data.name, maxConcurrentExecutions: ws.data.maxConcurrentExecutions }
+      : undefined,
   });
   const save = useMutation({
-    mutationFn: (body: z.output<typeof schema>) => unwrap(api.PATCH('/workspaces/{workspaceId}', { params: { path: { workspaceId } }, body })),
+    mutationFn: (body: z.output<typeof schema>) =>
+      unwrap(api.PATCH('/workspaces/{workspaceId}', { params: { path: { workspaceId } }, body })),
     onSuccess: (w) => {
       qc.setQueryData(qk.workspace(workspaceId), w);
       void qc.invalidateQueries({ queryKey: qk.me });
@@ -57,7 +69,11 @@ function GeneralTab({ workspaceId }: { workspaceId: string }) {
   if (ws.isError) return <ErrorState error={ws.error} onRetry={() => void ws.refetch()} />;
   return (
     <Panel title="Workspace" bodyClassName="p-4">
-      <form noValidate onSubmit={form.handleSubmit((v) => save.mutate(v))} className="flex max-w-lg flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={form.handleSubmit((v) => save.mutate(v))}
+        className="flex max-w-lg flex-col gap-4"
+      >
         <FormError message={save.isError ? errorMessage(save.error) : null} />
         <Field id="ws-name" label="Name" error={form.formState.errors.name?.message}>
           <Input id="ws-name" readOnly={!canUpdate} {...form.register('name')} />
@@ -65,15 +81,33 @@ function GeneralTab({ workspaceId }: { workspaceId: string }) {
         <Field id="ws-slug" label="Slug" hint="Stable identifier; cannot be changed.">
           <Input id="ws-slug" readOnly value={ws.data.slug} className="font-mono text-xs" />
         </Field>
-        <Field id="ws-conc" label="Concurrent executions" hint="Running executions above this limit wait in the queue. Enforced across all workers." error={form.formState.errors.maxConcurrentExecutions?.message}>
-          <Input id="ws-conc" type="number" min={1} max={10000} readOnly={!canUpdate} {...form.register('maxConcurrentExecutions')} />
+        <Field
+          id="ws-conc"
+          label="Concurrent executions"
+          hint="Running executions above this limit wait in the queue. Enforced across all workers."
+          error={form.formState.errors.maxConcurrentExecutions?.message}
+        >
+          <Input
+            id="ws-conc"
+            type="number"
+            min={1}
+            max={10000}
+            readOnly={!canUpdate}
+            {...form.register('maxConcurrentExecutions')}
+          />
         </Field>
         <p className="text-xs text-muted-foreground">
-          {ws.data.memberCount} member{ws.data.memberCount === 1 ? '' : 's'} · created {formatDateTime(ws.data.createdAt)}
+          {ws.data.memberCount} member{ws.data.memberCount === 1 ? '' : 's'} · created{' '}
+          {formatDateTime(ws.data.createdAt)}
           {ws.data.isDemo ? ' · demo workspace with restricted features' : ''}
         </p>
         {canUpdate ? (
-          <Button type="submit" variant="primary" className="self-start" disabled={!form.formState.isDirty || save.isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            className="self-start"
+            disabled={!form.formState.isDirty || save.isPending}
+          >
             Save changes
           </Button>
         ) : null}
@@ -92,7 +126,10 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
   const [transferring, setTransferring] = useState<Schemas['Member'] | null>(null);
   const members = useQuery({
     queryKey: qk.members(workspaceId),
-    queryFn: ({ signal }) => unwrap(api.GET('/workspaces/{workspaceId}/members', { params: { path: { workspaceId } }, signal })),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/members', { params: { path: { workspaceId } }, signal }),
+      ),
   });
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: qk.members(workspaceId) });
@@ -100,7 +137,12 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
   };
   const changeRole = useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: 'admin' | 'developer' | 'viewer' }) =>
-      unwrap(api.PATCH('/workspaces/{workspaceId}/members/{userId}', { params: { path: { workspaceId, userId } }, body: { role } })),
+      unwrap(
+        api.PATCH('/workspaces/{workspaceId}/members/{userId}', {
+          params: { path: { workspaceId, userId } },
+          body: { role },
+        }),
+      ),
     onSuccess: (m) => {
       invalidate();
       toast.success(`${m.displayName} is now ${ROLE_LABEL[m.role].toLowerCase()}`);
@@ -108,7 +150,12 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const remove = useMutation({
-    mutationFn: (userId: string) => unwrap(api.DELETE('/workspaces/{workspaceId}/members/{userId}', { params: { path: { workspaceId, userId } } })),
+    mutationFn: (userId: string) =>
+      unwrap(
+        api.DELETE('/workspaces/{workspaceId}/members/{userId}', {
+          params: { path: { workspaceId, userId } },
+        }),
+      ),
     onSuccess: (_d, userId) => {
       invalidate();
       if (userId === me?.user.id) navigate('/', { replace: true });
@@ -116,7 +163,13 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const transfer = useMutation({
-    mutationFn: (userId: string) => unwrap(api.POST('/workspaces/{workspaceId}/transfer-ownership', { params: { path: { workspaceId } }, body: { userId } })),
+    mutationFn: (userId: string) =>
+      unwrap(
+        api.POST('/workspaces/{workspaceId}/transfer-ownership', {
+          params: { path: { workspaceId } },
+          body: { userId },
+        }),
+      ),
     onSuccess: () => {
       invalidate();
       toast.success('Ownership transferred. You are now an admin.');
@@ -126,7 +179,8 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
   const grantable = membership ? assignableRoles(membership.role) : [];
 
   if (members.isPending) return <LoadingRows rows={4} />;
-  if (members.isError) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />;
+  if (members.isError)
+    return <ErrorState error={members.error} onRetry={() => void members.refetch()} />;
   return (
     <Panel title="Members">
       <Table>
@@ -148,12 +202,24 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
               <TR key={m.userId}>
                 <TD>
                   <span className="font-medium">{m.displayName}</span>
-                  {isMe ? <span className="ml-1.5 text-xs text-muted-foreground">(you)</span> : null}
+                  {isMe ? (
+                    <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>
+                  ) : null}
                   <span className="block text-xs text-muted-foreground">{m.email}</span>
                 </TD>
                 <TD>
                   {editable ? (
-                    <NativeSelect aria-label={`Role of ${m.displayName}`} className="h-7 w-36 text-xs" value={m.role} onChange={(e) => changeRole.mutate({ userId: m.userId, role: e.target.value as 'admin' | 'developer' | 'viewer' })}>
+                    <NativeSelect
+                      aria-label={`Role of ${m.displayName}`}
+                      className="h-7 w-36 text-xs"
+                      value={m.role}
+                      onChange={(e) =>
+                        changeRole.mutate({
+                          userId: m.userId,
+                          role: e.target.value as 'admin' | 'developer' | 'viewer',
+                        })
+                      }
+                    >
                       {grantable.map((r) => (
                         <option key={r} value={r}>
                           {ROLE_LABEL[r]}
@@ -161,7 +227,10 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
                       ))}
                     </NativeSelect>
                   ) : (
-                    <Badge tone={m.role === 'owner' ? 'accent' : 'neutral'} title={ROLE_HELP[m.role]}>
+                    <Badge
+                      tone={m.role === 'owner' ? 'accent' : 'neutral'}
+                      title={ROLE_HELP[m.role]}
+                    >
                       {ROLE_LABEL[m.role]}
                     </Badge>
                   )}
@@ -170,15 +239,23 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
                   {formatRelative(m.joinedAt)}
                 </TD>
                 <TD>
-                  {(editable || (isMe && m.role !== 'owner') || (membership?.role === 'owner' && !isMe)) ? (
+                  {editable ||
+                  (isMe && m.role !== 'owner') ||
+                  (membership?.role === 'owner' && !isMe) ? (
                     <Menu>
                       <MenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${m.displayName}`}>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Actions for ${m.displayName}`}
+                        >
                           <MoreHorizontal />
                         </Button>
                       </MenuTrigger>
                       <MenuContent>
-                        {membership?.role === 'owner' && !isMe ? <MenuItem onSelect={() => setTransferring(m)}>Make owner</MenuItem> : null}
+                        {membership?.role === 'owner' && !isMe ? (
+                          <MenuItem onSelect={() => setTransferring(m)}>Make owner</MenuItem>
+                        ) : null}
                         {membership?.role === 'owner' && !isMe ? <MenuSeparator /> : null}
                         {editable || (isMe && m.role !== 'owner') ? (
                           <MenuItem destructive onSelect={() => setRemoving(m)}>
@@ -197,7 +274,11 @@ function MembersTab({ workspaceId }: { workspaceId: string }) {
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
-        title={removing?.userId === me?.user.id ? 'Leave this workspace?' : `Remove ${removing?.displayName ?? ''}?`}
+        title={
+          removing?.userId === me?.user.id
+            ? 'Leave this workspace?'
+            : `Remove ${removing?.displayName ?? ''}?`
+        }
         description="Access ends immediately, including open sessions in this workspace. Their workflows and executions stay."
         confirmLabel={removing?.userId === me?.user.id ? 'Leave workspace' : 'Remove member'}
         destructive
@@ -223,12 +304,30 @@ function InvitationsTab({ workspaceId }: { workspaceId: string }) {
   const [created, setCreated] = useState<Schemas['CreatedInvitation'] | null>(null);
   const invitations = useQuery({
     queryKey: qk.invitations(workspaceId),
-    queryFn: ({ signal }) => unwrap(api.GET('/workspaces/{workspaceId}/invitations', { params: { path: { workspaceId } }, signal })),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/invitations', {
+          params: { path: { workspaceId } },
+          signal,
+        }),
+      ),
   });
-  const schema = z.object({ email: z.email('Enter a valid email address.'), role: z.enum(['admin', 'developer', 'viewer']) });
-  const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), defaultValues: { email: '', role: 'developer' } });
+  const schema = z.object({
+    email: z.email('Enter a valid email address.'),
+    role: z.enum(['admin', 'developer', 'viewer']),
+  });
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', role: 'developer' },
+  });
   const invite = useMutation({
-    mutationFn: (body: z.infer<typeof schema>) => unwrap(api.POST('/workspaces/{workspaceId}/invitations', { params: { path: { workspaceId } }, body })),
+    mutationFn: (body: z.infer<typeof schema>) =>
+      unwrap(
+        api.POST('/workspaces/{workspaceId}/invitations', {
+          params: { path: { workspaceId } },
+          body,
+        }),
+      ),
     onSuccess: (inv) => {
       void qc.invalidateQueries({ queryKey: qk.invitations(workspaceId) });
       setInviting(false);
@@ -237,7 +336,12 @@ function InvitationsTab({ workspaceId }: { workspaceId: string }) {
     },
   });
   const revoke = useMutation({
-    mutationFn: (invitationId: string) => unwrap(api.DELETE('/workspaces/{workspaceId}/invitations/{invitationId}', { params: { path: { workspaceId, invitationId } } })),
+    mutationFn: (invitationId: string) =>
+      unwrap(
+        api.DELETE('/workspaces/{workspaceId}/invitations/{invitationId}', {
+          params: { path: { workspaceId, invitationId } },
+        }),
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.invitations(workspaceId) });
       toast.success('Invitation revoked');
@@ -247,13 +351,24 @@ function InvitationsTab({ workspaceId }: { workspaceId: string }) {
   const grantable = membership ? assignableRoles(membership.role) : [];
   const acceptUrl = created ? new URL(created.acceptUrl, window.location.origin).toString() : '';
   return (
-    <Panel title="Pending invitations" actions={<Button size="sm" variant="primary" onClick={() => setInviting(true)}><UserPlus /> Invite</Button>}>
+    <Panel
+      title="Pending invitations"
+      actions={
+        <Button size="sm" variant="primary" onClick={() => setInviting(true)}>
+          <UserPlus /> Invite
+        </Button>
+      }
+    >
       {invitations.isPending ? (
         <LoadingRows rows={3} />
       ) : invitations.isError ? (
         <ErrorState error={invitations.error} onRetry={() => void invitations.refetch()} />
       ) : invitations.data.items.length === 0 ? (
-        <EmptyState icon={<Mail />} title="No pending invitations" description="Invite teammates by email. They join with the role you choose once they accept." />
+        <EmptyState
+          icon={<Mail />}
+          title="No pending invitations"
+          description="Invite teammates by email. They join with the role you choose once they accept."
+        />
       ) : (
         <Table>
           <THead>
@@ -290,8 +405,16 @@ function InvitationsTab({ workspaceId }: { workspaceId: string }) {
         </Table>
       )}
       <Dialog open={inviting} onOpenChange={setInviting}>
-        <DialogContent title="Invite to workspace" description="An email with a single-use link is sent. The link expires." size="sm">
-          <form noValidate onSubmit={form.handleSubmit((v) => invite.mutate(v))} className="flex flex-col gap-4">
+        <DialogContent
+          title="Invite to workspace"
+          description="An email with a single-use link is sent. The link expires."
+          size="sm"
+        >
+          <form
+            noValidate
+            onSubmit={form.handleSubmit((v) => invite.mutate(v))}
+            className="flex flex-col gap-4"
+          >
             <FormError message={invite.isError ? errorMessage(invite.error) : null} />
             <Field id="inv-email" label="Email" error={form.formState.errors.email?.message}>
               <Input id="inv-email" type="email" autoFocus {...form.register('email')} />
@@ -317,13 +440,17 @@ function InvitationsTab({ workspaceId }: { workspaceId: string }) {
       <Dialog open={!!created} onOpenChange={(o) => !o && setCreated(null)}>
         <DialogContent title={`Invitation sent to ${created?.invitation.email ?? ''}`} size="md">
           <div className="flex flex-col gap-2 text-[13px]">
-            <p>You can also share this link directly. Anyone signed in with that email address can accept it once.</p>
+            <p>
+              You can also share this link directly. Anyone signed in with that email address can
+              accept it once.
+            </p>
             <div className="flex items-center gap-1 rounded-sm border border-border bg-surface-2 px-2 py-1">
               <code className="min-w-0 flex-1 truncate font-mono text-xs">{acceptUrl}</code>
               <CopyButton value={acceptUrl} label="Copy invitation link" />
             </div>
             <p className="flex items-start gap-1.5 text-xs text-warning">
-              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> The link is shown only now.
+              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> The link is shown
+              only now.
             </p>
           </div>
           <DialogFooter>
@@ -343,21 +470,45 @@ function AuditTab({ workspaceId }: { workspaceId: string }) {
     queryKey: qk.audit(workspaceId, { action }),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
-      unwrap(api.GET('/workspaces/{workspaceId}/audit-logs', { params: { path: { workspaceId }, query: { cursor: pageParam, limit: 50, action: action || undefined } }, signal })),
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/audit-logs', {
+          params: {
+            path: { workspaceId },
+            query: { cursor: pageParam, limit: 50, action: action || undefined },
+          },
+          signal,
+        }),
+      ),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const items = audit.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <Panel
       title="Audit log"
-      actions={<Input aria-label="Filter by action" placeholder="Filter by action, e.g. workflow.published" className="h-7 w-72 text-xs" value={action} onChange={(e) => setAction(e.target.value.trim())} />}
+      actions={
+        <Input
+          aria-label="Filter by action"
+          placeholder="Filter by action, e.g. workflow.published"
+          className="h-7 w-72 text-xs"
+          value={action}
+          onChange={(e) => setAction(e.target.value.trim())}
+        />
+      }
     >
       {audit.isPending ? (
         <LoadingRows rows={6} />
       ) : audit.isError ? (
         <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={<ScrollText />} title="No audit entries" description={action ? 'Nothing matches this action filter.' : 'Security-relevant changes in this workspace appear here.'} />
+        <EmptyState
+          icon={<ScrollText />}
+          title="No audit entries"
+          description={
+            action
+              ? 'Nothing matches this action filter.'
+              : 'Security-relevant changes in this workspace appear here.'
+          }
+        />
       ) : (
         <>
           <Table>
@@ -373,19 +524,33 @@ function AuditTab({ workspaceId }: { workspaceId: string }) {
             <tbody>
               {items.map((a) => (
                 <TR key={a.id}>
-                  <TD className="whitespace-nowrap text-muted-foreground" title={formatDateTime(a.createdAt)}>
+                  <TD
+                    className="whitespace-nowrap text-muted-foreground"
+                    title={formatDateTime(a.createdAt)}
+                  >
                     {formatDateTime(a.createdAt)}
                   </TD>
                   <TD>
-                    {a.actor ? a.actor.displayName : <span className="capitalize text-muted-foreground">{a.actorType}</span>}
-                    {a.ipAddress ? <span className="block font-mono text-[11px] text-muted-foreground">{a.ipAddress}</span> : null}
+                    {a.actor ? (
+                      a.actor.displayName
+                    ) : (
+                      <span className="capitalize text-muted-foreground">{a.actorType}</span>
+                    )}
+                    {a.ipAddress ? (
+                      <span className="block font-mono text-[11px] text-muted-foreground">
+                        {a.ipAddress}
+                      </span>
+                    ) : null}
                   </TD>
                   <TD className="font-mono text-xs">{a.action}</TD>
                   <TD className="text-xs text-muted-foreground">
                     {a.targetType ? `${a.targetType}` : '—'}
                     {a.targetId ? <span className="block font-mono">{a.targetId}</span> : null}
                   </TD>
-                  <TD className="max-w-xs truncate font-mono text-[11px] text-muted-foreground" title={JSON.stringify(a.metadata)}>
+                  <TD
+                    className="max-w-xs truncate font-mono text-[11px] text-muted-foreground"
+                    title={JSON.stringify(a.metadata)}
+                  >
                     {Object.keys(a.metadata).length ? JSON.stringify(a.metadata) : '—'}
                   </TD>
                 </TR>
@@ -394,7 +559,12 @@ function AuditTab({ workspaceId }: { workspaceId: string }) {
           </Table>
           {audit.hasNextPage ? (
             <div className="border-t border-border p-2 text-center">
-              <Button size="sm" variant="ghost" onClick={() => void audit.fetchNextPage()} disabled={audit.isFetchingNextPage}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void audit.fetchNextPage()}
+                disabled={audit.isFetchingNextPage}
+              >
                 Load older entries
               </Button>
             </div>
@@ -415,7 +585,10 @@ export function SettingsPage() {
     <>
       <PageHeader title="Workspace settings" />
       <PageBody>
-        <Tabs value={tab} onValueChange={(t) => setParams(t === 'general' ? {} : { tab: t }, { replace: true })}>
+        <Tabs
+          value={tab}
+          onValueChange={(t) => setParams(t === 'general' ? {} : { tab: t }, { replace: true })}
+        >
           <TabsList className="mb-4">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>

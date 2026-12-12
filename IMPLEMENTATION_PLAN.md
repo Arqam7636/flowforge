@@ -5,9 +5,9 @@ criteria; `PROJECT_STATUS.md` records which are met **and how that was verified*
 
 ## Phase 0 — Discovery and architecture
 
-* Inspect workspace and toolchain; pin versions after checking official registries
+- Inspect workspace and toolchain; pin versions after checking official registries
   (Node 24.24.0 LTS, Go 1.27.5, TypeScript 6.0.3, PostgreSQL 18.7, Redis 8.6.10).
-* Canonical schema (`database/migrations`), execution semantics, expression language,
+- Canonical schema (`database/migrations`), execution semantics, expression language,
   encryption spec, ADRs, threat model, data model.
 
 Acceptance: decisions documented in `docs/adr`; service responsibilities and write ownership

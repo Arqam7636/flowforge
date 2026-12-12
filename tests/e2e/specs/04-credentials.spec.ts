@@ -1,16 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { Api, edge, FIXTURES, node, registerViaUi } from '../support/helpers';
 
-test('create a credential, use it in a workflow, and never see the secret again', async ({ page, baseURL }) => {
+test('create a credential, use it in a workflow, and never see the secret again', async ({
+  page,
+  baseURL,
+}) => {
   const secret = `e2e-secret-${Date.now()}-do-not-leak`;
   const { workspaceId } = await registerViaUi(page, 'Credential Owner');
   await page.goto(`/w/${workspaceId}/credentials`);
-  await page.getByRole('button', { name: /new credential|add credential|create credential/i }).first().click();
+  await page
+    .getByRole('button', { name: /new credential|add credential|create credential/i })
+    .first()
+    .click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill('Echo bearer');
   await dialog.getByLabel('Type').selectOption('http_bearer');
   await dialog.getByLabel('Token').fill(secret);
-  await dialog.getByRole('button', { name: /save|create/i }).last().click();
+  await dialog
+    .getByRole('button', { name: /save|create/i })
+    .last()
+    .click();
   await expect(page.getByRole('row').filter({ hasText: 'Echo bearer' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('row').filter({ hasText: 'Echo bearer' })).toBeVisible();
@@ -25,7 +34,10 @@ test('create a credential, use it in a workflow, and never see the secret again'
 
   const wf = await api.createPublished('Authenticated call', {
     schemaVersion: 1,
-    nodes: [node('trigger', 'manual_trigger', {}), node('call', 'http_request', { method: 'GET', url: `${FIXTURES}/echo`, credentialId })],
+    nodes: [
+      node('trigger', 'manual_trigger', {}),
+      node('call', 'http_request', { method: 'GET', url: `${FIXTURES}/echo`, credentialId }),
+    ],
     edges: [edge('e1', 'trigger', 'call')],
   });
   const ex = await api.run(wf.id);

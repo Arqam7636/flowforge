@@ -391,8 +391,9 @@ export class ExecutionsService {
         FROM node_attempts WHERE execution_id = ${executionId} ORDER BY node_id, attempt`)
     ).rows as Row[];
     const edges = (
-      await this.database.db
-        .execute(sql`SELECT edge_id, state FROM execution_edges WHERE execution_id = ${executionId} ORDER BY edge_id`)
+      await this.database.db.execute(
+        sql`SELECT edge_id, state FROM execution_edges WHERE execution_id = ${executionId} ORDER BY edge_id`,
+      )
     ).rows as Row[];
     const byNode = new Map<string, Row[]>();
     for (const a of attempts) {

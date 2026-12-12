@@ -5,7 +5,11 @@ export const PASSWORD = 'e2e-password-12345';
 export const uniqueEmail = (tag: string) => `e2e-${tag}-${randomUUID().slice(0, 8)}@example.com`;
 
 /** Registers through the UI and returns the workspace id from the URL. */
-export async function registerViaUi(page: Page, name = 'E2E User', email = uniqueEmail('user')): Promise<{ workspaceId: string; email: string }> {
+export async function registerViaUi(
+  page: Page,
+  name = 'E2E User',
+  email = uniqueEmail('user'),
+): Promise<{ workspaceId: string; email: string }> {
   await page.goto('/register');
   await page.getByLabel('Your name').fill(name);
   await page.getByLabel('Email').fill(email);
@@ -26,13 +30,22 @@ export async function loginViaUi(page: Page, email: string, password = PASSWORD)
 }
 
 /** Creates a workflow from the workflows page and lands in the editor. */
-export async function createWorkflowViaUi(page: Page, workspaceId: string, name: string, trigger: 'manual' | 'webhook' | 'schedule' = 'manual') {
+export async function createWorkflowViaUi(
+  page: Page,
+  workspaceId: string,
+  name: string,
+  trigger: 'manual' | 'webhook' | 'schedule' = 'manual',
+) {
   await page.goto(`/w/${workspaceId}/workflows`);
   await page.getByRole('button', { name: 'Create workflow' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Create workflow' });
   await dialog.getByLabel('Name').fill(name);
   const label = { manual: /manual/i, webhook: /webhook/i, schedule: /schedule/i }[trigger];
-  const option = await dialog.getByLabel('Starts when').locator('option').filter({ hasText: label }).getAttribute('value');
+  const option = await dialog
+    .getByLabel('Starts when')
+    .locator('option')
+    .filter({ hasText: label })
+    .getAttribute('value');
   await dialog.getByLabel('Starts when').selectOption(option!);
   await dialog.getByRole('button', { name: 'Create and open editor' }).click();
   await page.waitForURL(/\/workflows\/[0-9a-f-]{36}/);
@@ -43,7 +56,10 @@ const inspector = (page: Page) => page.getByRole('complementary', { name: 'Inspe
 
 /** Adds a node from the palette (it becomes selected) and renames its id. */
 export async function addNode(page: Page, paletteLabel: string, nodeId: string) {
-  await page.getByRole('complementary', { name: 'Node palette' }).getByRole('button', { name: new RegExp(`^${paletteLabel}`) }).click();
+  await page
+    .getByRole('complementary', { name: 'Node palette' })
+    .getByRole('button', { name: new RegExp(`^${paletteLabel}`) })
+    .click();
   const id = inspector(page).getByLabel('Node id');
   await id.fill(nodeId);
   await id.press('Tab');
@@ -66,12 +82,15 @@ export async function waitForCanvasIdle(page: Page) {
   const viewport = page.locator('.react-flow__viewport').first();
   let previous = '';
   await expect
-    .poll(async () => {
-      const current = (await viewport.getAttribute('style')) ?? '';
-      const stable = current === previous;
-      previous = current;
-      return stable;
-    }, { intervals: [150], timeout: 5_000 })
+    .poll(
+      async () => {
+        const current = (await viewport.getAttribute('style')) ?? '';
+        const stable = current === previous;
+        previous = current;
+        return stable;
+      },
+      { intervals: [150], timeout: 5_000 },
+    )
     .toBe(true);
 }
 
@@ -109,7 +128,10 @@ export async function runFromEditor(page: Page, input: unknown = {}): Promise<st
 export class Api {
   csrf = '';
   workspaceId = '';
-  constructor(readonly request: APIRequestContext, private readonly baseURL: string) {}
+  constructor(
+    readonly request: APIRequestContext,
+    private readonly baseURL: string,
+  ) {}
 
   private headers(extra: Record<string, string> = {}) {
     return { 'x-csrf-token': this.csrf, origin: this.baseURL, ...extra };
@@ -134,16 +156,32 @@ export class Api {
     return { status: res.status(), body: await res.json().catch(() => null) };
   }
 
-  async createPublished(name: string, definition: unknown): Promise<{ id: string; publish: { webhook: { id: string; url: string; secret: string } | null } }> {
-    const created = await this.post(`/workspaces/${this.workspaceId}/workflows`, { name, definition });
+  async createPublished(
+    name: string,
+    definition: unknown,
+  ): Promise<{
+    id: string;
+    publish: { webhook: { id: string; url: string; secret: string } | null };
+  }> {
+    const created = await this.post(`/workspaces/${this.workspaceId}/workflows`, {
+      name,
+      definition,
+    });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
-    const pub = await this.post(`/workspaces/${this.workspaceId}/workflows/${created.body.id}/publish`, { revision: created.body.draft.revision });
+    const pub = await this.post(
+      `/workspaces/${this.workspaceId}/workflows/${created.body.id}/publish`,
+      { revision: created.body.draft.revision },
+    );
     expect(pub.status, JSON.stringify(pub.body)).toBe(201);
     return { id: created.body.id, publish: pub.body };
   }
 
   async run(workflowId: string, input: unknown = {}) {
-    const res = await this.post(`/workspaces/${this.workspaceId}/workflows/${workflowId}/executions`, { input }, { 'idempotency-key': randomUUID() });
+    const res = await this.post(
+      `/workspaces/${this.workspaceId}/workflows/${workflowId}/executions`,
+      { input },
+      { 'idempotency-key': randomUUID() },
+    );
     expect(res.status, JSON.stringify(res.body)).toBe(202);
     return res.body as { id: string };
   }
@@ -151,16 +189,30 @@ export class Api {
   async waitTerminal(executionId: string, timeoutMs = 60_000) {
     let body: { status: string } | null = null;
     await expect
-      .poll(async () => {
-        body = (await this.get(`/workspaces/${this.workspaceId}/executions/${executionId}`)).body;
-        return body?.status;
-      }, { timeout: timeoutMs })
+      .poll(
+        async () => {
+          body = (await this.get(`/workspaces/${this.workspaceId}/executions/${executionId}`)).body;
+          return body?.status;
+        },
+        { timeout: timeoutMs },
+      )
       .toMatch(/SUCCEEDED|FAILED|CANCELLED|TIMED_OUT/);
     return body!;
   }
 }
 
 /** Workflow definition builders for API-driven setup. */
-export const node = (id: string, type: string, config: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ id, type, typeVersion: 1, config, ...extra });
-export const edge = (id: string, source: string, target: string, sourceHandle = 'out') => ({ id, source, target, sourceHandle, targetHandle: 'in' });
+export const node = (
+  id: string,
+  type: string,
+  config: Record<string, unknown>,
+  extra: Record<string, unknown> = {},
+) => ({ id, type, typeVersion: 1, config, ...extra });
+export const edge = (id: string, source: string, target: string, sourceHandle = 'out') => ({
+  id,
+  source,
+  target,
+  sourceHandle,
+  targetHandle: 'in',
+});
 export const FIXTURES = 'http://fixtures:8085';

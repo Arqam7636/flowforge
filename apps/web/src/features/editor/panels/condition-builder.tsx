@@ -44,13 +44,32 @@ export function textToOperand(text: string): unknown {
   }
 }
 
-function Comparison({ value, onChange, onRemove, readOnly }: { value: { left: unknown; op: string; right?: unknown }; onChange: (c: Condition) => void; onRemove?: () => void; readOnly?: boolean }) {
+function Comparison({
+  value,
+  onChange,
+  onRemove,
+  readOnly,
+}: {
+  value: { left: unknown; op: string; right?: unknown };
+  onChange: (c: Condition) => void;
+  onRemove?: () => void;
+  readOnly?: boolean;
+}) {
   const unary = UNARY.has(value.op);
   const leftText = operandToText(value.left);
-  const leftInvalid = typeof value.left === 'string' && analyzeExpression(value.left).issues.length > 0;
+  const leftInvalid =
+    typeof value.left === 'string' && analyzeExpression(value.left).issues.length > 0;
   return (
     <div className="flex flex-col gap-1 rounded-sm border border-border bg-surface p-2">
-      <Input aria-label="Left operand" aria-invalid={leftInvalid} className="h-7 font-mono text-xs" placeholder="{{ $trigger.body.amount }}" value={leftText} readOnly={readOnly} onChange={(e) => onChange({ ...value, left: textToOperand(e.target.value) })} />
+      <Input
+        aria-label="Left operand"
+        aria-invalid={leftInvalid}
+        className="h-7 font-mono text-xs"
+        placeholder="{{ $trigger.body.amount }}"
+        value={leftText}
+        readOnly={readOnly}
+        onChange={(e) => onChange({ ...value, left: textToOperand(e.target.value) })}
+      />
       <div className="flex items-center gap-1.5">
         <NativeSelect
           aria-label="Operator"
@@ -71,7 +90,14 @@ function Comparison({ value, onChange, onRemove, readOnly }: { value: { left: un
           ))}
         </NativeSelect>
         {!unary ? (
-          <Input aria-label="Right operand" className="h-7 flex-1 font-mono text-xs" placeholder='100 or "text"' value={operandToText(value.right)} readOnly={readOnly} onChange={(e) => onChange({ ...value, right: textToOperand(e.target.value) })} />
+          <Input
+            aria-label="Right operand"
+            className="h-7 flex-1 font-mono text-xs"
+            placeholder='100 or "text"'
+            value={operandToText(value.right)}
+            readOnly={readOnly}
+            onChange={(e) => onChange({ ...value, right: textToOperand(e.target.value) })}
+          />
         ) : (
           <span className="flex-1" />
         )}
@@ -85,7 +111,19 @@ function Comparison({ value, onChange, onRemove, readOnly }: { value: { left: un
   );
 }
 
-export function ConditionBuilder({ value, onChange, depth = 0, onRemove, readOnly }: { value: Condition; onChange: (c: Condition) => void; depth?: number; onRemove?: () => void; readOnly?: boolean }) {
+export function ConditionBuilder({
+  value,
+  onChange,
+  depth = 0,
+  onRemove,
+  readOnly,
+}: {
+  value: Condition;
+  onChange: (c: Condition) => void;
+  depth?: number;
+  onRemove?: () => void;
+  readOnly?: boolean;
+}) {
   if ('not' in value) {
     return (
       <div className="flex flex-col gap-1.5 rounded-sm border border-dashed border-border-strong p-2">
@@ -97,7 +135,12 @@ export function ConditionBuilder({ value, onChange, depth = 0, onRemove, readOnl
             </Button>
           ) : null}
         </div>
-        <ConditionBuilder value={value.not} onChange={(c) => onChange({ not: c })} depth={depth + 1} readOnly={readOnly} />
+        <ConditionBuilder
+          value={value.not}
+          onChange={(c) => onChange({ not: c })}
+          depth={depth + 1}
+          readOnly={readOnly}
+        />
       </div>
     );
   }
@@ -108,25 +151,52 @@ export function ConditionBuilder({ value, onChange, depth = 0, onRemove, readOnl
     return (
       <div className="flex flex-col gap-1.5 rounded-sm border border-border-strong bg-surface-2/50 p-2">
         <div className="flex items-center gap-1.5 text-xs">
-          <NativeSelect aria-label="Group mode" className="h-7 w-auto text-xs" value={mode} disabled={readOnly} onChange={(e) => onChange(e.target.value === 'all' ? { all: items } : { any: items })}>
+          <NativeSelect
+            aria-label="Group mode"
+            className="h-7 w-auto text-xs"
+            value={mode}
+            disabled={readOnly}
+            onChange={(e) => onChange(e.target.value === 'all' ? { all: items } : { any: items })}
+          >
             <option value="all">All of these are true</option>
             <option value="any">Any of these is true</option>
           </NativeSelect>
           {onRemove && !readOnly ? (
-            <Button variant="ghost" size="icon-sm" aria-label="Remove group" className="ml-auto" onClick={onRemove}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Remove group"
+              className="ml-auto"
+              onClick={onRemove}
+            >
               <Trash2 />
             </Button>
           ) : null}
         </div>
         {items.map((c, i) => (
-          <ConditionBuilder key={i} value={c} depth={depth + 1} readOnly={readOnly} onChange={(n) => set(items.map((x, j) => (j === i ? n : x)))} onRemove={items.length > 1 ? () => set(items.filter((_, j) => j !== i)) : undefined} />
+          <ConditionBuilder
+            key={i}
+            value={c}
+            depth={depth + 1}
+            readOnly={readOnly}
+            onChange={(n) => set(items.map((x, j) => (j === i ? n : x)))}
+            onRemove={items.length > 1 ? () => set(items.filter((_, j) => j !== i)) : undefined}
+          />
         ))}
         {!readOnly && depth < 3 ? (
           <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={() => set([...items, { left: '', op: 'eq', right: '' }])}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => set([...items, { left: '', op: 'eq', right: '' }])}
+            >
               <Plus /> Condition
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => set([...items, { all: [{ left: '', op: 'eq', right: '' }] }])}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => set([...items, { all: [{ left: '', op: 'eq', right: '' }] }])}
+            >
               <Plus /> Group
             </Button>
           </div>
@@ -139,10 +209,18 @@ export function ConditionBuilder({ value, onChange, depth = 0, onRemove, readOnl
       <Comparison value={value} onChange={onChange} onRemove={onRemove} readOnly={readOnly} />
       {!readOnly && depth === 0 ? (
         <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => onChange({ all: [value, { left: '', op: 'eq', right: '' }] })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange({ all: [value, { left: '', op: 'eq', right: '' }] })}
+          >
             <Plus /> And
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onChange({ any: [value, { left: '', op: 'eq', right: '' }] })}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange({ any: [value, { left: '', op: 'eq', right: '' }] })}
+          >
             <Plus /> Or
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onChange({ not: value })}>

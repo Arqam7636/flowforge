@@ -35,7 +35,12 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
         {children}
-        <Toaster theme={resolved} position="bottom-right" closeButton toastOptions={{ className: 'font-sans text-[13px]' }} />
+        <Toaster
+          theme={resolved}
+          position="bottom-right"
+          closeButton
+          toastOptions={{ className: 'font-sans text-[13px]' }}
+        />
       </TooltipProvider>
     </QueryClientProvider>
   );

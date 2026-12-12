@@ -25,16 +25,46 @@ export interface FormProps {
 const asString = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
 const asKv = (v: unknown): KeyValue[] => (Array.isArray(v) ? (v as KeyValue[]) : []);
 
-function CredentialSelect({ workspaceId, types, value, onChange, readOnly, label, optionalLabel }: { workspaceId: string; types: string[]; value: unknown; onChange: (id: string | undefined) => void; readOnly: boolean; label: string; optionalLabel: string }) {
+function CredentialSelect({
+  workspaceId,
+  types,
+  value,
+  onChange,
+  readOnly,
+  label,
+  optionalLabel,
+}: {
+  workspaceId: string;
+  types: string[];
+  value: unknown;
+  onChange: (id: string | undefined) => void;
+  readOnly: boolean;
+  label: string;
+  optionalLabel: string;
+}) {
   const id = useId();
   const canRead = useCan(workspaceId, 'credentials.read');
   const credentials = useCredentials(workspaceId, canRead);
-  const options = (credentials.data?.items ?? []).filter((c) => types.includes(c.type) && !c.revokedAt);
+  const options = (credentials.data?.items ?? []).filter(
+    (c) => types.includes(c.type) && !c.revokedAt,
+  );
   const current = typeof value === 'string' ? value : '';
   const missing = current && credentials.isSuccess && !options.some((c) => c.id === current);
   return (
-    <Field id={id} label={label} error={missing ? 'This credential no longer exists or was revoked. Choose another.' : undefined} hint={!canRead ? 'You cannot list credentials in this workspace.' : undefined}>
-      <NativeSelect id={id} value={current} disabled={readOnly || !canRead} onChange={(e) => onChange(e.target.value || undefined)}>
+    <Field
+      id={id}
+      label={label}
+      error={
+        missing ? 'This credential no longer exists or was revoked. Choose another.' : undefined
+      }
+      hint={!canRead ? 'You cannot list credentials in this workspace.' : undefined}
+    >
+      <NativeSelect
+        id={id}
+        value={current}
+        disabled={readOnly || !canRead}
+        onChange={(e) => onChange(e.target.value || undefined)}
+      >
         <option value="">{optionalLabel}</option>
         {missing ? <option value={current}>Unavailable credential</option> : null}
         {options.map((c) => (
@@ -48,11 +78,20 @@ function CredentialSelect({ workspaceId, types, value, onChange, readOnly, label
 }
 
 export function HttpRequestForm({ config, set, readOnly, workspaceId }: FormProps) {
-  const ids = { method: useId(), format: useId(), max: useId(), idem: useId(), key: useId(), place: useId(), placeName: useId() };
+  const ids = {
+    method: useId(),
+    format: useId(),
+    max: useId(),
+    idem: useId(),
+    key: useId(),
+    place: useId(),
+    placeName: useId(),
+  };
   const method = asString(config.method, 'GET');
   const credentials = useCredentials(workspaceId, useCan(workspaceId, 'credentials.read'));
   const selected = credentials.data?.items.find((c) => c.id === config.credentialId);
-  const placement = config.credentialPlacement as { in: 'header' | 'query'; name: string } | undefined;
+  const placement = config.credentialPlacement as
+    { in: 'header' | 'query'; name: string } | undefined;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-[110px_1fr] gap-2">
@@ -61,19 +100,52 @@ export function HttpRequestForm({ config, set, readOnly, workspaceId }: FormProp
             id={ids.method}
             value={method}
             disabled={readOnly}
-            onChange={(e) => set({ method: e.target.value, ...(e.target.value === 'GET' ? { body: undefined } : {}) }, 'method')}
+            onChange={(e) =>
+              set(
+                {
+                  method: e.target.value,
+                  ...(e.target.value === 'GET' ? { body: undefined } : {}),
+                },
+                'method',
+              )
+            }
           >
             {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => (
               <option key={m}>{m}</option>
             ))}
           </NativeSelect>
         </Field>
-        <ExpressionInput label="URL" value={asString(config.url)} readOnly={readOnly} placeholder="https://api.example.com/items/{{ $trigger.body.id }}" hint="Outbound requests go through the egress policy." onChange={(url) => set({ url }, 'url')} />
+        <ExpressionInput
+          label="URL"
+          value={asString(config.url)}
+          readOnly={readOnly}
+          placeholder="https://api.example.com/items/{{ $trigger.body.id }}"
+          hint="Outbound requests go through the egress policy."
+          onChange={(url) => set({ url }, 'url')}
+        />
       </div>
-      <KeyValueEditor label="Headers" items={asKv(config.headers)} readOnly={readOnly} onChange={(headers) => set({ headers: headers.length ? headers : undefined }, 'headers')} />
-      <KeyValueEditor label="Query parameters" items={asKv(config.query)} readOnly={readOnly} onChange={(query) => set({ query: query.length ? query : undefined }, 'query')} />
+      <KeyValueEditor
+        label="Headers"
+        items={asKv(config.headers)}
+        readOnly={readOnly}
+        onChange={(headers) => set({ headers: headers.length ? headers : undefined }, 'headers')}
+      />
+      <KeyValueEditor
+        label="Query parameters"
+        items={asKv(config.query)}
+        readOnly={readOnly}
+        onChange={(query) => set({ query: query.length ? query : undefined }, 'query')}
+      />
       {method !== 'GET' ? (
-        <JsonField label="JSON body" value={config.body} optional expression readOnly={readOnly} hint="Sent as application/json. Strings may contain {{ references }}." onChange={(body) => set({ body }, 'body')} />
+        <JsonField
+          label="JSON body"
+          value={config.body}
+          optional
+          expression
+          readOnly={readOnly}
+          hint="Sent as application/json. Strings may contain {{ references }}."
+          onChange={(body) => set({ body }, 'body')}
+        />
       ) : null}
       <CredentialSelect
         workspaceId={workspaceId}
@@ -82,24 +154,66 @@ export function HttpRequestForm({ config, set, readOnly, workspaceId }: FormProp
         types={['http_bearer', 'api_key', 'http_basic']}
         value={config.credentialId}
         readOnly={readOnly}
-        onChange={(credentialId) => set({ credentialId, ...(credentialId ? {} : { credentialPlacement: undefined }) }, 'credential')}
+        onChange={(credentialId) =>
+          set(
+            { credentialId, ...(credentialId ? {} : { credentialPlacement: undefined }) },
+            'credential',
+          )
+        }
       />
       {selected?.type === 'api_key' ? (
         <div className="grid grid-cols-[110px_1fr] gap-2">
           <Field id={ids.place} label="Send key in">
-            <NativeSelect id={ids.place} value={placement?.in ?? 'header'} disabled={readOnly} onChange={(e) => set({ credentialPlacement: { in: e.target.value, name: placement?.name ?? 'X-API-Key' } }, 'placement')}>
+            <NativeSelect
+              id={ids.place}
+              value={placement?.in ?? 'header'}
+              disabled={readOnly}
+              onChange={(e) =>
+                set(
+                  {
+                    credentialPlacement: {
+                      in: e.target.value,
+                      name: placement?.name ?? 'X-API-Key',
+                    },
+                  },
+                  'placement',
+                )
+              }
+            >
               <option value="header">Header</option>
               <option value="query">Query</option>
             </NativeSelect>
           </Field>
           <Field id={ids.placeName} label="Name">
-            <Input id={ids.placeName} className="font-mono text-xs" value={placement?.name ?? ''} placeholder="X-API-Key" readOnly={readOnly} onChange={(e) => set({ credentialPlacement: { in: placement?.in ?? 'header', name: e.target.value } }, 'placement')} />
+            <Input
+              id={ids.placeName}
+              className="font-mono text-xs"
+              value={placement?.name ?? ''}
+              placeholder="X-API-Key"
+              readOnly={readOnly}
+              onChange={(e) =>
+                set(
+                  { credentialPlacement: { in: placement?.in ?? 'header', name: e.target.value } },
+                  'placement',
+                )
+              }
+            />
           </Field>
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-2">
         <Field id={ids.format} label="Response format">
-          <NativeSelect id={ids.format} value={asString(config.responseFormat, 'auto')} disabled={readOnly} onChange={(e) => set({ responseFormat: e.target.value === 'auto' ? undefined : e.target.value }, 'format')}>
+          <NativeSelect
+            id={ids.format}
+            value={asString(config.responseFormat, 'auto')}
+            disabled={readOnly}
+            onChange={(e) =>
+              set(
+                { responseFormat: e.target.value === 'auto' ? undefined : e.target.value },
+                'format',
+              )
+            }
+          >
             <option value="auto">Detect</option>
             <option value="json">JSON</option>
             <option value="text">Text</option>
@@ -112,20 +226,41 @@ export function HttpRequestForm({ config, set, readOnly, workspaceId }: FormProp
             min={1}
             max={5120}
             readOnly={readOnly}
-            value={typeof config.maxResponseBytes === 'number' ? Math.round(config.maxResponseBytes / 1024) : ''}
+            value={
+              typeof config.maxResponseBytes === 'number'
+                ? Math.round(config.maxResponseBytes / 1024)
+                : ''
+            }
             placeholder="Server default"
-            onChange={(e) => set({ maxResponseBytes: e.target.value ? Number(e.target.value) * 1024 : undefined }, 'max')}
+            onChange={(e) =>
+              set(
+                { maxResponseBytes: e.target.value ? Number(e.target.value) * 1024 : undefined },
+                'max',
+              )
+            }
           />
         </Field>
       </div>
-      <Field id={ids.idem} label="Safe to repeat" hint="Repeating a request that may already have succeeded is only automatic when it is safe. Unsafe requests with ambiguous outcomes are marked “outcome unknown”.">
+      <Field
+        id={ids.idem}
+        label="Safe to repeat"
+        hint="Repeating a request that may already have succeeded is only automatic when it is safe. Unsafe requests with ambiguous outcomes are marked “outcome unknown”."
+      >
         <NativeSelect
           id={ids.idem}
           value={config.idempotent === undefined ? 'default' : config.idempotent ? 'yes' : 'no'}
           disabled={readOnly}
-          onChange={(e) => set({ idempotent: e.target.value === 'default' ? undefined : e.target.value === 'yes' }, 'idempotent')}
+          onChange={(e) =>
+            set(
+              { idempotent: e.target.value === 'default' ? undefined : e.target.value === 'yes' },
+              'idempotent',
+            )
+          }
         >
-          <option value="default">Decide by method ({['GET', 'PUT', 'DELETE'].includes(method) ? 'safe' : 'not safe'} for {method})</option>
+          <option value="default">
+            Decide by method ({['GET', 'PUT', 'DELETE'].includes(method) ? 'safe' : 'not safe'} for{' '}
+            {method})
+          </option>
           <option value="yes">Yes — the server deduplicates or the call has no side effects</option>
           <option value="no">No — never repeat automatically after an ambiguous failure</option>
         </NativeSelect>
@@ -133,9 +268,16 @@ export function HttpRequestForm({ config, set, readOnly, workspaceId }: FormProp
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={ids.key} className="text-[13px]">
           <span className="font-medium">Send Idempotency-Key header</span>
-          <span className="block text-xs text-muted-foreground">Stable per node execution, so cooperating APIs can drop duplicates.</span>
+          <span className="block text-xs text-muted-foreground">
+            Stable per node execution, so cooperating APIs can drop duplicates.
+          </span>
         </label>
-        <Switch id={ids.key} checked={config.sendIdempotencyKey === true} disabled={readOnly} onCheckedChange={(v) => set({ sendIdempotencyKey: v || undefined }, 'idemkey')} />
+        <Switch
+          id={ids.key}
+          checked={config.sendIdempotencyKey === true}
+          disabled={readOnly}
+          onCheckedChange={(v) => set({ sendIdempotencyKey: v || undefined }, 'idemkey')}
+        />
       </div>
     </div>
   );
@@ -146,13 +288,25 @@ export function ConditionForm({ config, set, readOnly }: FormProps) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] text-muted-foreground">
-        The node takes its <span className="font-medium text-success">true</span> or <span className="font-medium text-danger">false</span> output. Downstream nodes on the other branch are skipped.
+        The node takes its <span className="font-medium text-success">true</span> or{' '}
+        <span className="font-medium text-danger">false</span> output. Downstream nodes on the other
+        branch are skipped.
       </p>
-      <ConditionBuilder value={condition} readOnly={readOnly} onChange={(c) => set({ condition: c }, 'condition')} />
+      <ConditionBuilder
+        value={condition}
+        readOnly={readOnly}
+        onChange={(c) => set({ condition: c }, 'condition')}
+      />
       <details className="text-[13px]">
         <summary className="cursor-pointer text-muted-foreground">Edit as JSON</summary>
         <div className="mt-2">
-          <JsonField label="Condition" value={condition} readOnly={readOnly} rows={8} onChange={(c) => set({ condition: c }, 'condition')} />
+          <JsonField
+            label="Condition"
+            value={condition}
+            readOnly={readOnly}
+            rows={8}
+            onChange={(c) => set({ condition: c }, 'condition')}
+          />
         </div>
       </details>
     </div>
@@ -186,13 +340,32 @@ export function DelayForm({ config, set, readOnly }: FormProps) {
   const unit = [...UNITS].reverse().find(([, f]) => ms % f === 0) ?? UNITS[0];
   return (
     <div className="flex flex-col gap-2">
-      <Field id={id} label="Wait for" hint="The wake-up time is stored in the database, so the delay survives restarts. Between 1 second and 7 days.">
+      <Field
+        id={id}
+        label="Wait for"
+        hint="The wake-up time is stored in the database, so the delay survives restarts. Between 1 second and 7 days."
+      >
         <div className="flex gap-2">
-          <Input id={id} type="number" min={1} readOnly={readOnly} value={ms / unit[1]} onChange={(e) => set({ durationMs: Math.round(Number(e.target.value) * unit[1]) }, 'duration')} />
-          <NativeSelect aria-label="Unit" className="w-32" value={unit[0]} disabled={readOnly} onChange={(e) => {
-            const next = UNITS.find(([u]) => u === e.target.value)!;
-            set({ durationMs: Math.round((ms / unit[1]) * next[1]) }, 'duration');
-          }}>
+          <Input
+            id={id}
+            type="number"
+            min={1}
+            readOnly={readOnly}
+            value={ms / unit[1]}
+            onChange={(e) =>
+              set({ durationMs: Math.round(Number(e.target.value) * unit[1]) }, 'duration')
+            }
+          />
+          <NativeSelect
+            aria-label="Unit"
+            className="w-32"
+            value={unit[0]}
+            disabled={readOnly}
+            onChange={(e) => {
+              const next = UNITS.find(([u]) => u === e.target.value)!;
+              set({ durationMs: Math.round((ms / unit[1]) * next[1]) }, 'duration');
+            }}
+          >
             {UNITS.map(([u, , label]) => (
               <option key={u} value={u}>
                 {label}
@@ -210,14 +383,35 @@ export function LogForm({ config, set, readOnly }: FormProps) {
   return (
     <div className="flex flex-col gap-4">
       <Field id={id} label="Level">
-        <NativeSelect id={id} value={asString(config.level, 'info')} disabled={readOnly} onChange={(e) => set({ level: e.target.value }, 'level')}>
+        <NativeSelect
+          id={id}
+          value={asString(config.level, 'info')}
+          disabled={readOnly}
+          onChange={(e) => set({ level: e.target.value }, 'level')}
+        >
           {['debug', 'info', 'warn', 'error'].map((l) => (
             <option key={l}>{l}</option>
           ))}
         </NativeSelect>
       </Field>
-      <ExpressionInput label="Message" multiline value={asString(config.message)} readOnly={readOnly} hint="Up to 2000 characters. Secrets are redacted before storage." onChange={(message) => set({ message }, 'message')} />
-      <JsonField label="Fields" value={config.fields} optional expression readOnly={readOnly} rows={5} hint="Optional structured fields (JSON object)." onChange={(fields) => set({ fields }, 'fields')} />
+      <ExpressionInput
+        label="Message"
+        multiline
+        value={asString(config.message)}
+        readOnly={readOnly}
+        hint="Up to 2000 characters. Secrets are redacted before storage."
+        onChange={(message) => set({ message }, 'message')}
+      />
+      <JsonField
+        label="Fields"
+        value={config.fields}
+        optional
+        expression
+        readOnly={readOnly}
+        rows={5}
+        hint="Optional structured fields (JSON object)."
+        onChange={(fields) => set({ fields }, 'fields')}
+      />
     </div>
   );
 }
@@ -234,14 +428,44 @@ export function EmailForm({ config, set, readOnly, workspaceId }: FormProps) {
           className="font-mono text-xs"
           readOnly={readOnly}
           value={to.join('\n')}
-          onChange={(e) => set({ to: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) }, 'to')}
+          onChange={(e) =>
+            set(
+              {
+                to: e.target.value
+                  .split('\n')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              },
+              'to',
+            )
+          }
         />
       </Field>
-      <ExpressionInput label="Subject" value={asString(config.subject)} readOnly={readOnly} onChange={(subject) => set({ subject }, 'subject')} />
-      <ExpressionInput label="Text" multiline value={asString(config.text)} readOnly={readOnly} onChange={(text) => set({ text }, 'text')} />
-      <CredentialSelect workspaceId={workspaceId} label="SMTP credential" optionalLabel="Server default transport" types={['smtp']} value={config.credentialId} readOnly={readOnly} onChange={(credentialId) => set({ credentialId }, 'credential')} />
+      <ExpressionInput
+        label="Subject"
+        value={asString(config.subject)}
+        readOnly={readOnly}
+        onChange={(subject) => set({ subject }, 'subject')}
+      />
+      <ExpressionInput
+        label="Text"
+        multiline
+        value={asString(config.text)}
+        readOnly={readOnly}
+        onChange={(text) => set({ text }, 'text')}
+      />
+      <CredentialSelect
+        workspaceId={workspaceId}
+        label="SMTP credential"
+        optionalLabel="Server default transport"
+        types={['smtp']}
+        value={config.credentialId}
+        readOnly={readOnly}
+        onChange={(credentialId) => set({ credentialId }, 'credential')}
+      />
       <p className="rounded-sm bg-warning-soft px-2.5 py-2 text-xs text-warning">
-        Email is a non-repeatable side effect. If delivery may have happened but was not confirmed, the node is marked “outcome unknown” instead of retrying.
+        Email is a non-repeatable side effect. If delivery may have happened but was not confirmed,
+        the node is marked “outcome unknown” instead of retrying.
       </p>
     </div>
   );
@@ -255,24 +479,59 @@ export function ScheduleTriggerForm({ config, set, readOnly }: FormProps) {
   const tzValid = (timezones as string[]).includes(tz);
   return (
     <div className="flex flex-col gap-4">
-      <Field id={ids.cron} label="Cron expression" error={cronError ?? undefined} hint="minute hour day-of-month month day-of-week — e.g. */15 9-17 * * 1-5">
-        <Input id={ids.cron} className="font-mono" value={cron} readOnly={readOnly} aria-invalid={!!cronError} onChange={(e) => set({ cron: e.target.value }, 'cron')} />
+      <Field
+        id={ids.cron}
+        label="Cron expression"
+        error={cronError ?? undefined}
+        hint="minute hour day-of-month month day-of-week — e.g. */15 9-17 * * 1-5"
+      >
+        <Input
+          id={ids.cron}
+          className="font-mono"
+          value={cron}
+          readOnly={readOnly}
+          aria-invalid={!!cronError}
+          onChange={(e) => set({ cron: e.target.value }, 'cron')}
+        />
       </Field>
-      <Field id={ids.tz} label="Timezone" error={tzValid ? undefined : 'Choose an IANA timezone from the list.'} hint="Daylight-saving gaps skip the missing local time; repeated hours fire once.">
-        <Input id={ids.tz} list={ids.list} value={tz} readOnly={readOnly} aria-invalid={!tzValid} onChange={(e) => set({ timezone: e.target.value }, 'tz')} />
+      <Field
+        id={ids.tz}
+        label="Timezone"
+        error={tzValid ? undefined : 'Choose an IANA timezone from the list.'}
+        hint="Daylight-saving gaps skip the missing local time; repeated hours fire once."
+      >
+        <Input
+          id={ids.tz}
+          list={ids.list}
+          value={tz}
+          readOnly={readOnly}
+          aria-invalid={!tzValid}
+          onChange={(e) => set({ timezone: e.target.value }, 'tz')}
+        />
         <datalist id={ids.list}>
           {(timezones as string[]).map((z) => (
             <option key={z} value={z} />
           ))}
         </datalist>
       </Field>
-      <Field id={ids.policy} label="After downtime" hint="Missed occurrences are never replayed in bulk.">
-        <NativeSelect id={ids.policy} value={asString(config.missedRunPolicy, 'catch_up_one')} disabled={readOnly} onChange={(e) => set({ missedRunPolicy: e.target.value }, 'policy')}>
+      <Field
+        id={ids.policy}
+        label="After downtime"
+        hint="Missed occurrences are never replayed in bulk."
+      >
+        <NativeSelect
+          id={ids.policy}
+          value={asString(config.missedRunPolicy, 'catch_up_one')}
+          disabled={readOnly}
+          onChange={(e) => set({ missedRunPolicy: e.target.value }, 'policy')}
+        >
           <option value="catch_up_one">Run once to catch up</option>
           <option value="skip">Skip missed runs</option>
         </NativeSelect>
       </Field>
-      <p className="text-xs text-muted-foreground">The schedule starts after you publish. Enable or pause it on the Schedules page.</p>
+      <p className="text-xs text-muted-foreground">
+        The schedule starts after you publish. Enable or pause it on the Schedules page.
+      </p>
     </div>
   );
 }
@@ -283,21 +542,34 @@ export function WebhookTriggerForm({ workspaceId, workflowId, isPublished }: For
   return (
     <div className="flex flex-col gap-3 text-[13px]">
       <p className="text-muted-foreground">
-        Starts the workflow when a request signed with the endpoint secret arrives. The parsed JSON body is available as <code className="font-mono text-xs">$trigger.body</code>.
+        Starts the workflow when a request signed with the endpoint secret arrives. The parsed JSON
+        body is available as <code className="font-mono text-xs">$trigger.body</code>.
       </p>
       {!isPublished ? (
-        <p className="rounded-sm bg-surface-2 px-2.5 py-2 text-xs">Publish the workflow to create the endpoint and its signing secret.</p>
+        <p className="rounded-sm bg-surface-2 px-2.5 py-2 text-xs">
+          Publish the workflow to create the endpoint and its signing secret.
+        </p>
       ) : webhook.data ? (
         <div className="flex flex-col gap-1">
           <span className="font-medium">Endpoint</span>
           <div className="flex items-center gap-1 rounded-sm border border-border bg-surface-2 px-2 py-1">
-            <code className="min-w-0 flex-1 truncate font-mono text-xs">{new URL(webhook.data.url, window.location.origin).toString()}</code>
-            <CopyButton value={new URL(webhook.data.url, window.location.origin).toString()} label="Copy endpoint URL" />
+            <code className="min-w-0 flex-1 truncate font-mono text-xs">
+              {new URL(webhook.data.url, window.location.origin).toString()}
+            </code>
+            <CopyButton
+              value={new URL(webhook.data.url, window.location.origin).toString()}
+              label="Copy endpoint URL"
+            />
           </div>
-          <span className="text-xs text-muted-foreground">{webhook.data.enabled ? 'Receiving requests' : 'Disabled'} · manage on the Webhooks page.</span>
+          <span className="text-xs text-muted-foreground">
+            {webhook.data.enabled ? 'Receiving requests' : 'Disabled'} · manage on the Webhooks
+            page.
+          </span>
         </div>
       ) : webhook.isError ? (
-        <p className="text-xs text-muted-foreground">No endpoint yet. It is created when a version with this trigger is published.</p>
+        <p className="text-xs text-muted-foreground">
+          No endpoint yet. It is created when a version with this trigger is published.
+        </p>
       ) : null}
     </div>
   );
@@ -306,7 +578,8 @@ export function WebhookTriggerForm({ workspaceId, workflowId, isPublished }: For
 export function ManualTriggerForm() {
   return (
     <p className="text-[13px] text-muted-foreground">
-      Start this workflow from the Run button or the API. The JSON input you provide becomes <code className="font-mono text-xs">$trigger.body</code>.
+      Start this workflow from the Run button or the API. The JSON input you provide becomes{' '}
+      <code className="font-mono text-xs">$trigger.body</code>.
     </p>
   );
 }
@@ -314,8 +587,12 @@ export function ManualTriggerForm() {
 export function MergeForm() {
   return (
     <p className="text-[13px] text-muted-foreground">
-      Waits until every incoming branch has finished or been skipped, then runs if at least one branch succeeded. Its output lists each branch in node-id order:{' '}
-      <code className="font-mono text-xs">{'{ branches: [{ node, output }], skipped: [...] }'}</code>.
+      Waits until every incoming branch has finished or been skipped, then runs if at least one
+      branch succeeded. Its output lists each branch in node-id order:{' '}
+      <code className="font-mono text-xs">
+        {'{ branches: [{ node, output }], skipped: [...] }'}
+      </code>
+      .
     </p>
   );
 }
@@ -344,6 +621,10 @@ export function NodeForm({ type, ...props }: FormProps & { type: string }) {
     case 'merge':
       return <MergeForm />;
     default:
-      return <p className="text-[13px]">This node type is not supported by this version of the editor.</p>;
+      return (
+        <p className="text-[13px]">
+          This node type is not supported by this version of the editor.
+        </p>
+      );
   }
 }

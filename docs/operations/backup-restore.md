@@ -2,14 +2,14 @@
 
 ## What to back up
 
-| Data | How | Why |
-| ---- | --- | --- |
-| PostgreSQL | `scripts/backup.sh compose.production.yaml /secure/backups` (pg_dump custom format, checksum, archive self-check) | Source of truth for everything |
-| Encryption keyring (`FLOWFORGE_ENCRYPTION_KEYS`) | Store in your secret manager / offline vault, **separately** from DB backups | Without it, credentials and webhook secrets in a restored DB cannot be decrypted |
-| `SESSION_SECRET` | Secret manager | Losing it only invalidates CSRF tokens; sessions continue after re-login |
-| `.env.production` | Secret manager | Reproducible deployment |
-| Caddy data volume | optional | Certificates are re-issued automatically if lost |
-| Redis | **not needed** | Transport only; the reconciler regenerates messages from PostgreSQL |
+| Data                                             | How                                                                                                               | Why                                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| PostgreSQL                                       | `scripts/backup.sh compose.production.yaml /secure/backups` (pg_dump custom format, checksum, archive self-check) | Source of truth for everything                                                   |
+| Encryption keyring (`FLOWFORGE_ENCRYPTION_KEYS`) | Store in your secret manager / offline vault, **separately** from DB backups                                      | Without it, credentials and webhook secrets in a restored DB cannot be decrypted |
+| `SESSION_SECRET`                                 | Secret manager                                                                                                    | Losing it only invalidates CSRF tokens; sessions continue after re-login         |
+| `.env.production`                                | Secret manager                                                                                                    | Reproducible deployment                                                          |
+| Caddy data volume                                | optional                                                                                                          | Certificates are re-issued automatically if lost                                 |
+| Redis                                            | **not needed**                                                                                                    | Transport only; the reconciler regenerates messages from PostgreSQL              |
 
 Schedule backups with cron/systemd timers (e.g. hourly with 7-day retention, daily with 30-day
 retention) and copy them off-host. For point-in-time recovery use a managed PostgreSQL service or

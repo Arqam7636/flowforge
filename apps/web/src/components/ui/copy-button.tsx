@@ -3,7 +3,15 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from './button';
 
-export function CopyButton({ value, label = 'Copy', size = 'icon-sm' }: { value: string; label?: string; size?: 'icon-sm' | 'sm' }) {
+export function CopyButton({
+  value,
+  label = 'Copy',
+  size = 'icon-sm',
+}: {
+  value: string;
+  label?: string;
+  size?: 'icon-sm' | 'sm';
+}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {

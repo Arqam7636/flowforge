@@ -6,19 +6,19 @@ verified; `IMPLEMENTATION_PLAN.md` records milestones and acceptance criteria.
 
 ## Repository map
 
-| Path | What | Owner of |
-| ---- | ---- | -------- |
-| `apps/api` | NestJS 12 + Fastify control plane (TypeScript) | auth, workspaces, workflows, versions, credentials, webhooks ingress, schedules config, audit, SSE, REST API |
-| `apps/web` | React 19 + Vite SPA | UI only; never an authorization boundary |
-| `services/engine` | Go module `flowforge/services/engine`: `cmd/orchestrator`, `cmd/worker`, `cmd/migrate`, `cmd/fixtures` | execution state machine, outbox relay, timers, reconciliation, scheduler, node handlers |
-| `packages/workflow-schema` | Workflow JSON Schemas, node registry, expression parser, TS validator | the workflow contract |
-| `packages/contracts` | Zod schemas for every REST request/response + OpenAPI generator | the HTTP contract |
-| `packages/api-client` | Generated OpenAPI types + typed fetch client | generated; never hand-edit `src/generated` |
-| `database/migrations` | goose SQL migrations — **the only schema authority** | schema |
-| `database/queries` | sqlc queries for the engine | engine SQL |
-| `tests/fixtures` | Cross-language golden fixtures (workflows, expressions, crypto, queue messages) | contracts |
-| `tests/e2e`, `tests/resilience`, `tests/load` | Playwright, fault injection, k6 | |
-| `docs/` | architecture, ADRs, security, operations, testing, verification | |
+| Path                                          | What                                                                                                   | Owner of                                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `apps/api`                                    | NestJS 12 + Fastify control plane (TypeScript)                                                         | auth, workspaces, workflows, versions, credentials, webhooks ingress, schedules config, audit, SSE, REST API |
+| `apps/web`                                    | React 19 + Vite SPA                                                                                    | UI only; never an authorization boundary                                                                     |
+| `services/engine`                             | Go module `flowforge/services/engine`: `cmd/orchestrator`, `cmd/worker`, `cmd/migrate`, `cmd/fixtures` | execution state machine, outbox relay, timers, reconciliation, scheduler, node handlers                      |
+| `packages/workflow-schema`                    | Workflow JSON Schemas, node registry, expression parser, TS validator                                  | the workflow contract                                                                                        |
+| `packages/contracts`                          | Zod schemas for every REST request/response + OpenAPI generator                                        | the HTTP contract                                                                                            |
+| `packages/api-client`                         | Generated OpenAPI types + typed fetch client                                                           | generated; never hand-edit `src/generated`                                                                   |
+| `database/migrations`                         | goose SQL migrations — **the only schema authority**                                                   | schema                                                                                                       |
+| `database/queries`                            | sqlc queries for the engine                                                                            | engine SQL                                                                                                   |
+| `tests/fixtures`                              | Cross-language golden fixtures (workflows, expressions, crypto, queue messages)                        | contracts                                                                                                    |
+| `tests/e2e`, `tests/resilience`, `tests/load` | Playwright, fault injection, k6                                                                        |                                                                                                              |
+| `docs/`                                       | architecture, ADRs, security, operations, testing, verification                                        |                                                                                                              |
 
 ## Non-negotiable invariants
 
@@ -50,11 +50,11 @@ verified; `IMPLEMENTATION_PLAN.md` records milestones and acceptance criteria.
 
 ## Toolchain (pinned)
 
-* Node.js **24.24.0** LTS (`.nvmrc`), pnpm **10.34.10** via corepack.
-* TypeScript **6.0.3** (typescript-eslint 8.x supports `<6.1`; TS 7 is not yet supported by the
+- Node.js **24.24.0** LTS (`.nvmrc`), pnpm **10.34.10** via corepack.
+- TypeScript **6.0.3** (typescript-eslint 8.x supports `<6.1`; TS 7 is not yet supported by the
   lint toolchain or `@nestjs/swagger`-era tooling).
-* Go **1.27.5** (`toolchain` directive; `GOTOOLCHAIN=auto` downloads it).
-* PostgreSQL **18.7**, Redis **8.6.10**, Caddy **2.11.9**, Mailpit **v1.35.0**.
+- Go **1.27.5** (`toolchain` directive; `GOTOOLCHAIN=auto` downloads it).
+- PostgreSQL **18.7**, Redis **8.6.10**, Caddy **2.11.9**, Mailpit **v1.35.0**.
 
 On the maintainer machine Node 24 lives at `~/.local/share/flowforge-toolchain/node24/bin`
 (prepend to `PATH`).
@@ -72,12 +72,12 @@ make test-e2e          # Playwright against the compose stack
 
 ## Conventions
 
-* TypeScript: strict, no `any`, validate untrusted input with Zod (API) / ajv (workflow
+- TypeScript: strict, no `any`, validate untrusted input with Zod (API) / ajv (workflow
   schema). Errors are RFC 9457 problem details produced by one exception filter.
-* Go: `log/slog`, context everywhere, wrap errors with `%w`, small consumer-side interfaces,
+- Go: `log/slog`, context everywhere, wrap errors with `%w`, small consumer-side interfaces,
   table-driven tests, no global mutable state, no unbounded goroutines.
-* SQL: explicit column lists, parameters only, bounded `LIMIT`s on scans.
-* Tests: real Postgres/Redis for integration (Testcontainers); mocks only for external HTTP/SMTP.
-* Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`,
+- SQL: explicit column lists, parameters only, bounded `LIMIT`s on scans.
+- Tests: real Postgres/Redis for integration (Testcontainers); mocks only for external HTTP/SMTP.
+- Commits: Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`,
   `security:`, `perf:`, `refactor:`).
-* Comments explain *why* (invariants, races, security), not what.
+- Comments explain _why_ (invariants, races, security), not what.

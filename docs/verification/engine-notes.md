@@ -5,55 +5,55 @@ commands executed in this environment; nothing was estimated.
 
 ## Environment
 
-* macOS (Darwin 27.2.0, arm64, 12 CPUs), Docker Desktop 27.4.0 (8 GB VM)
-* Go 1.27.5 (via the go.mod `toolchain` directive; host go1.23.6 auto-downloads it)
-* Testcontainers images: `postgres:18.7-alpine`, `redis:8.6.10-alpine`
-* sqlc via `sqlc/sqlc:1.31.1`, lint via `golangci/golangci-lint:v2.16.0`
+- macOS (Darwin 27.2.0, arm64, 12 CPUs), Docker Desktop 27.4.0 (8 GB VM)
+- Go 1.27.5 (via the go.mod `toolchain` directive; host go1.23.6 auto-downloads it)
+- Testcontainers images: `postgres:18.7-alpine`, `redis:8.6.10-alpine`
+- sqlc via `sqlc/sqlc:1.31.1`, lint via `golangci/golangci-lint:v2.16.0`
 
 ## What was built
 
-| Area | Location |
-| ---- | -------- |
-| Binaries `migrate`, `orchestrator`, `worker`, `fixtures` (each long-running one has `healthcheck`) | `services/engine/cmd/*` |
-| Durable state transitions (start, advance, timers, deadlines, reconcile, lease recovery, claim, fenced completion, cancel) | `internal/orchestration` |
-| Worker runtime (bounded pool, `XAUTOCLAIM`, heartbeat, panic recovery, outcome mapping, dead letters, graceful shutdown) | `internal/execution` |
-| Transactional outbox relay (SKIP LOCKED claims, LISTEN/NOTIFY wake-up, bounded backoff) | `internal/relay` |
-| Scheduler (strict cron, embedded tzdata, DST rules, missed-run policies, multi-replica dedupe) | `internal/scheduler`, `internal/workflow/cron.go` |
-| Retention + gauges + acked-only stream trimming | `internal/maintenance` |
-| Go workflow validator (embedded schema copies + drift test), expression evaluator | `internal/workflow`, `internal/expr` |
-| Node handlers: condition, transform, merge, log, http_request (SSRF-safe client), email_notification | `internal/nodes`, `internal/nodes/httpclient` |
-| Credential keyring (AES-256-GCM + AAD) | `internal/credentials`, `internal/execution/credentials.go` |
-| Metrics, tracing (span links over async hops), structured logs, `/livez` `/readyz` `/metrics` | `internal/observability` |
-| sqlc queries / generated code | `database/queries/*.sql`, `internal/persistence/dbq` |
-| Image (distroless nonroot, 131 MB) | `services/engine/Dockerfile` |
+| Area                                                                                                                       | Location                                                    |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Binaries `migrate`, `orchestrator`, `worker`, `fixtures` (each long-running one has `healthcheck`)                         | `services/engine/cmd/*`                                     |
+| Durable state transitions (start, advance, timers, deadlines, reconcile, lease recovery, claim, fenced completion, cancel) | `internal/orchestration`                                    |
+| Worker runtime (bounded pool, `XAUTOCLAIM`, heartbeat, panic recovery, outcome mapping, dead letters, graceful shutdown)   | `internal/execution`                                        |
+| Transactional outbox relay (SKIP LOCKED claims, LISTEN/NOTIFY wake-up, bounded backoff)                                    | `internal/relay`                                            |
+| Scheduler (strict cron, embedded tzdata, DST rules, missed-run policies, multi-replica dedupe)                             | `internal/scheduler`, `internal/workflow/cron.go`           |
+| Retention + gauges + acked-only stream trimming                                                                            | `internal/maintenance`                                      |
+| Go workflow validator (embedded schema copies + drift test), expression evaluator                                          | `internal/workflow`, `internal/expr`                        |
+| Node handlers: condition, transform, merge, log, http_request (SSRF-safe client), email_notification                       | `internal/nodes`, `internal/nodes/httpclient`               |
+| Credential keyring (AES-256-GCM + AAD)                                                                                     | `internal/credentials`, `internal/execution/credentials.go` |
+| Metrics, tracing (span links over async hops), structured logs, `/livez` `/readyz` `/metrics`                              | `internal/observability`                                    |
+| sqlc queries / generated code                                                                                              | `database/queries/*.sql`, `internal/persistence/dbq`        |
+| Image (distroless nonroot, 131 MB)                                                                                         | `services/engine/Dockerfile`                                |
 
 ## Commands executed and results
 
-| Command (from `services/engine`) | Result |
-| -------------------------------- | ------ |
-| `gofmt -l .` | no files |
-| `go vet ./...` and `go vet -tags integration ./...` | clean |
-| `golangci-lint run ./...` (v2.16.0, `.golangci.yml`, includes integration tag) | **0 issues** |
-| `go test -race -count=1 ./...` | all packages `ok`; **184 test cases (39 top-level tests + subtests) passed, 0 failed** |
-| `go test -race -tags integration -count=1 -v ./internal/itest/` | **30/30 integration tests passed** (57.9 s) |
-| `go test -run XXX -fuzz FuzzParseTemplate -fuzztime 20s ./internal/expr/` | 3.5 M executions, no failures |
-| `docker build -f services/engine/Dockerfile .` (repo root) | built; `migrate` prints usage; `orchestrator healthcheck` exits 1 with no server |
+| Command (from `services/engine`)                                               | Result                                                                                 |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `gofmt -l .`                                                                   | no files                                                                               |
+| `go vet ./...` and `go vet -tags integration ./...`                            | clean                                                                                  |
+| `golangci-lint run ./...` (v2.16.0, `.golangci.yml`, includes integration tag) | **0 issues**                                                                           |
+| `go test -race -count=1 ./...`                                                 | all packages `ok`; **184 test cases (39 top-level tests + subtests) passed, 0 failed** |
+| `go test -race -tags integration -count=1 -v ./internal/itest/`                | **30/30 integration tests passed** (57.9 s)                                            |
+| `go test -run XXX -fuzz FuzzParseTemplate -fuzztime 20s ./internal/expr/`      | 3.5 M executions, no failures                                                          |
+| `docker build -f services/engine/Dockerfile .` (repo root)                     | built; `migrate` prints usage; `orchestrator healthcheck` exits 1 with no server       |
 
 ### Measured coverage
 
 `go test -tags integration -coverpkg=./internal/... ./internal/...` (unit + integration tests
 combined): **83.5 % of statements** in `internal/...`. Per package:
 
-| Package | Coverage | | Package | Coverage |
-| ------- | -------- | - | ------- | -------- |
-| orchestration | 81.9 % | | workflow | 90.8 % |
-| expr | 88.6 % | | nodes | 82.5 % |
-| nodes/httpclient | 89.7 % | | execution | 81.9 % |
-| scheduler | 83.2 % | | queue | 80.7 % |
-| relay | 77.1 % | | maintenance | 96.1 % |
-| config | 91.9 % | | credentials | 94.1 % |
-| observability | 75.5 % | | persistence | 77.8 % |
-| app (process wiring) | 0 % | | | |
+| Package              | Coverage |     | Package     | Coverage |
+| -------------------- | -------- | --- | ----------- | -------- |
+| orchestration        | 81.9 %   |     | workflow    | 90.8 %   |
+| expr                 | 88.6 %   |     | nodes       | 82.5 %   |
+| nodes/httpclient     | 89.7 %   |     | execution   | 81.9 %   |
+| scheduler            | 83.2 %   |     | queue       | 80.7 %   |
+| relay                | 77.1 %   |     | maintenance | 96.1 %   |
+| config               | 91.9 %   |     | credentials | 94.1 %   |
+| observability        | 75.5 %   |     | persistence | 77.8 %   |
+| app (process wiring) | 0 %      |     |             |          |
 
 `internal/app` (start-up wiring) and `cmd/*` are exercised only by running the binaries; the
 compose stack covers them.
@@ -118,26 +118,26 @@ validation incl. production/demo/fault-injection rules; SSRF policy with real di
 
 ## Integration requirements for the rest of the stack
 
-* Compose services use the image binaries `migrate up`, `orchestrator`, `worker`, `fixtures`
+- Compose services use the image binaries `migrate up`, `orchestrator`, `worker`, `fixtures`
   and `<binary> healthcheck` for health checks; ports 9090 / 9091 / 8085.
-* Environment variable names are listed in `services/engine/README.md`. The development key in
+- Environment variable names are listed in `services/engine/README.md`. The development key in
   `.env.example` (`dev1:Zmxvd2ZvcmdlLWRldi1rZXktZG8tbm90LXVzZSEhISE=`) is rejected in production
   and demo.
-* The API must store manual trigger input as `{"body": <input>}` and webhook input as
+- The API must store manual trigger input as `{"body": <input>}` and webhook input as
   `{"body", "headers", "query", "receivedAt"}` in `executions.trigger_input`.
-* Worker in compose needs `ENGINE_HTTP_ALLOWED_HOSTS=fixtures` to reach the fixture service.
+- Worker in compose needs `ENGINE_HTTP_ALLOWED_HOSTS=fixtures` to reach the fixture service.
 
 ## Known limitations
 
-* A worker blocked by `ENGINE_WORKSPACE_MAX_RUNNING_NODES` leaves the message pending; it is
+- A worker blocked by `ENGINE_WORKSPACE_MAX_RUNNING_NODES` leaves the message pending; it is
   retried after `ENGINE_CLAIM_IDLE` (default 60 s), so backpressure adds latency rather than
   spinning.
-* `$toNumber`/arithmetic use IEEE-754 doubles; integers above 2^53 lose precision.
-* Daylight-saving: non-existent spring-forward wall times are skipped, not shifted.
-* Per-node `OUTCOME_UNKNOWN` requires operator action (inspect, then re-run); there is no
+- `$toNumber`/arithmetic use IEEE-754 doubles; integers above 2^53 lose precision.
+- Daylight-saving: non-existent spring-forward wall times are skipped, not shifted.
+- Per-node `OUTCOME_UNKNOWN` requires operator action (inspect, then re-run); there is no
   "mark resolved" operation in v1.
-* The global running-execution limit serializes execution *starts* through one advisory lock;
+- The global running-execution limit serializes execution _starts_ through one advisory lock;
   starts are short transactions, but this bounds start throughput on very large deployments.
-* `internal/app` and the `cmd/*` mains are not covered by Go tests; they are exercised by the
+- `internal/app` and the `cmd/*` mains are not covered by Go tests; they are exercised by the
   compose-based end-to-end and resilience suites.
-* Load and benchmark numbers were not produced in this pass.
+- Load and benchmark numbers were not produced in this pass.

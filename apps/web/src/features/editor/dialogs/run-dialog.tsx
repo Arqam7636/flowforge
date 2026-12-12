@@ -10,7 +10,19 @@ import { useVersions } from '@/features/workflows/api';
 import { api, ApiError, errorMessage, unwrap } from '@/lib/api';
 import { qk } from '@/lib/query-keys';
 
-export function RunDialog({ open, onOpenChange, workspaceId, workflowId, latestVersion }: { open: boolean; onOpenChange: (o: boolean) => void; workspaceId: string; workflowId: string; latestVersion: number | null }) {
+export function RunDialog({
+  open,
+  onOpenChange,
+  workspaceId,
+  workflowId,
+  latestVersion,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  workspaceId: string;
+  workflowId: string;
+  latestVersion: number | null;
+}) {
   const ids = { input: useId(), version: useId() };
   const [text, setText] = useState('{\n  \n}');
   const [version, setVersion] = useState<string>('latest');
@@ -24,7 +36,10 @@ export function RunDialog({ open, onOpenChange, workspaceId, workflowId, latestV
     mutationFn: (input: unknown) =>
       unwrap(
         api.POST('/workspaces/{workspaceId}/workflows/{workflowId}/executions', {
-          params: { path: { workspaceId, workflowId }, header: { 'Idempotency-Key': idempotencyKey } },
+          params: {
+            path: { workspaceId, workflowId },
+            header: { 'Idempotency-Key': idempotencyKey },
+          },
           body: { input, ...(version === 'latest' ? {} : { version: Number(version) }) },
         }),
       ),
@@ -47,14 +62,32 @@ export function RunDialog({ open, onOpenChange, workspaceId, workflowId, latestV
   const noVersion = latestVersion === null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Run workflow" description="Starts a new execution of a published version. Unpublished draft changes are not included." size="md">
+      <DialogContent
+        title="Run workflow"
+        description="Starts a new execution of a published version. Unpublished draft changes are not included."
+        size="md"
+      >
         {noVersion ? (
-          <p className="text-[13px]">Publish the workflow first. Executions always run an immutable published version.</p>
+          <p className="text-[13px]">
+            Publish the workflow first. Executions always run an immutable published version.
+          </p>
         ) : (
           <div className="flex flex-col gap-4">
-            <FormError message={run.isError ? (run.error instanceof ApiError && run.error.status === 413 ? 'The input is larger than the server allows.' : errorMessage(run.error)) : null} />
+            <FormError
+              message={
+                run.isError
+                  ? run.error instanceof ApiError && run.error.status === 413
+                    ? 'The input is larger than the server allows.'
+                    : errorMessage(run.error)
+                  : null
+              }
+            />
             <Field id={ids.version} label="Version">
-              <NativeSelect id={ids.version} value={version} onChange={(e) => setVersion(e.target.value)}>
+              <NativeSelect
+                id={ids.version}
+                value={version}
+                onChange={(e) => setVersion(e.target.value)}
+              >
                 <option value="latest">Latest (v{latestVersion})</option>
                 {versions.data?.items.map((v) => (
                   <option key={v.id} value={v.version}>
@@ -63,8 +96,20 @@ export function RunDialog({ open, onOpenChange, workspaceId, workflowId, latestV
                 ))}
               </NativeSelect>
             </Field>
-            <Field id={ids.input} label="Input (JSON)" hint="Available to nodes as $trigger.body." error={parseError ?? undefined}>
-              <Textarea id={ids.input} rows={8} className="font-mono text-xs" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
+            <Field
+              id={ids.input}
+              label="Input (JSON)"
+              hint="Available to nodes as $trigger.body."
+              error={parseError ?? undefined}
+            >
+              <Textarea
+                id={ids.input}
+                rows={8}
+                className="font-mono text-xs"
+                spellCheck={false}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
             </Field>
           </div>
         )}

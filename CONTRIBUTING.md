@@ -20,23 +20,23 @@ On Windows use WSL2 with Docker Desktop; run all commands inside the WSL distrib
 
 ## Project conventions
 
-* Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `perf:`, `ci:`, `chore:`,
+- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `perf:`, `ci:`, `chore:`,
   `security:`).
-* TypeScript strict mode, no `any`, Zod at trust boundaries; Go: `gofmt`, `golangci-lint`, contexts
+- TypeScript strict mode, no `any`, Zod at trust boundaries; Go: `gofmt`, `golangci-lint`, contexts
   everywhere, wrapped errors, table-driven tests.
-* Comments explain *why* (invariants, races, security), not *what*.
-* Never commit secrets, real credentials, `.env` files or generated caches.
+- Comments explain _why_ (invariants, races, security), not _what_.
+- Never commit secrets, real credentials, `.env` files or generated caches.
 
 ## Running tests
 
-| Command | What |
-| ------- | ---- |
-| `make verify` | formatting, lint, typecheck, unit tests (TS + Go), `go vet`, race tests, contract drift |
-| `make test-integration` | engine + API against real Postgres/Redis (Testcontainers; Docker required) |
-| `make test-e2e` | Playwright journeys against the compose stack |
-| `make test-resilience` | fault-injection scenarios (kills workers, drops Redis messages, …) |
-| `make benchmark` | Go benchmarks + k6 load scenarios |
-| `make security-scan` | audits, govulncheck, gitleaks, Trivy |
+| Command                 | What                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `make verify`           | formatting, lint, typecheck, unit tests (TS + Go), `go vet`, race tests, contract drift |
+| `make test-integration` | engine + API against real Postgres/Redis (Testcontainers; Docker required)              |
+| `make test-e2e`         | Playwright journeys against the compose stack                                           |
+| `make test-resilience`  | fault-injection scenarios (kills workers, drops Redis messages, …)                      |
+| `make benchmark`        | Go benchmarks + k6 load scenarios                                                       |
+| `make security-scan`    | audits, govulncheck, gitleaks, Trivy                                                    |
 
 See [docs/testing](docs/testing/README.md) for details.
 
@@ -75,7 +75,7 @@ stay in version 1 and must be accepted by both validators and the engine. Breaki
 
 ## Pull requests
 
-* Keep PRs focused; include tests for behaviour changes.
-* Describe how you verified the change — only list checks you actually ran.
-* CI must be green: `ci` (format, lint, typecheck, unit, Go race, contract drift, integration, e2e,
+- Keep PRs focused; include tests for behaviour changes.
+- Describe how you verified the change — only list checks you actually ran.
+- CI must be green: `ci` (format, lint, typecheck, unit, Go race, contract drift, integration, e2e,
   image builds) and `security` workflows.

@@ -11,7 +11,9 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "generate": "tsc -p tsconfig.build.json && node dist/openapi/write.js ../../docs/api/openapi.json",

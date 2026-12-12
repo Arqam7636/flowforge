@@ -105,8 +105,18 @@ export function EditorCanvas({ readOnly, issues }: CanvasProps) {
       const from = state.fromHandle;
       const conn =
         from?.type === 'target'
-          ? { source: state.toNode.id, target: state.fromNode.id, sourceHandle: state.toHandle?.id ?? null, targetHandle: from.id ?? null }
-          : { source: state.fromNode.id, target: state.toNode.id, sourceHandle: from?.id ?? null, targetHandle: state.toHandle?.id ?? null };
+          ? {
+              source: state.toNode.id,
+              target: state.fromNode.id,
+              sourceHandle: state.toHandle?.id ?? null,
+              targetHandle: from.id ?? null,
+            }
+          : {
+              source: state.fromNode.id,
+              target: state.toNode.id,
+              sourceHandle: from?.id ?? null,
+              targetHandle: state.toHandle?.id ?? null,
+            };
       const result = checkConnection(conn, s.nodes, s.edges);
       if (!result.ok) toast.error(result.reason);
     },
@@ -160,9 +170,20 @@ export function EditorCanvas({ readOnly, issues }: CanvasProps) {
         proOptions={{ hideAttribution: true }}
         aria-label="Workflow canvas"
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--canvas-dot)" />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={20}
+          size={1.2}
+          color="var(--canvas-dot)"
+        />
         <Controls showInteractive={false} position="bottom-left" />
-        <MiniMap pannable zoomable position="bottom-right" nodeStrokeWidth={2} ariaLabel="Minimap" />
+        <MiniMap
+          pannable
+          zoomable
+          position="bottom-right"
+          nodeStrokeWidth={2}
+          ariaLabel="Minimap"
+        />
       </ReactFlow>
     </div>
   );

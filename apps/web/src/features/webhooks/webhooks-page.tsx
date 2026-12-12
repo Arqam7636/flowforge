@@ -28,11 +28,22 @@ export function WebhooksPage() {
   const [revealed, setRevealed] = useState<Schemas['RotatedWebhookSecret'] | null>(null);
   const list = useQuery({
     queryKey: qk.webhooks(workspaceId),
-    queryFn: ({ signal }) => unwrap(api.GET('/workspaces/{workspaceId}/webhooks', { params: { path: { workspaceId } }, signal })),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/workspaces/{workspaceId}/webhooks', {
+          params: { path: { workspaceId } },
+          signal,
+        }),
+      ),
   });
   const update = useMutation({
     mutationFn: ({ ep, enabled }: { ep: Endpoint; enabled: boolean }) =>
-      unwrap(api.PATCH('/workspaces/{workspaceId}/webhooks/{webhookId}', { params: { path: { workspaceId, webhookId: ep.id } }, body: { enabled } })),
+      unwrap(
+        api.PATCH('/workspaces/{workspaceId}/webhooks/{webhookId}', {
+          params: { path: { workspaceId, webhookId: ep.id } },
+          body: { enabled },
+        }),
+      ),
     onSuccess: (ep) => {
       void qc.invalidateQueries({ queryKey: qk.webhooks(workspaceId) });
       toast.success(`${ep.workflowName}: webhook ${ep.enabled ? 'enabled' : 'disabled'}`);
@@ -40,7 +51,12 @@ export function WebhooksPage() {
     onError: (err) => toast.error(errorMessage(err)),
   });
   const rotate = useMutation({
-    mutationFn: (ep: Endpoint) => unwrap(api.POST('/workspaces/{workspaceId}/webhooks/{webhookId}/rotate-secret', { params: { path: { workspaceId, webhookId: ep.id } } })),
+    mutationFn: (ep: Endpoint) =>
+      unwrap(
+        api.POST('/workspaces/{workspaceId}/webhooks/{webhookId}/rotate-secret', {
+          params: { path: { workspaceId, webhookId: ep.id } },
+        }),
+      ),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: qk.webhooks(workspaceId) });
       setRevealed(r);
@@ -50,7 +66,10 @@ export function WebhooksPage() {
 
   return (
     <>
-      <PageHeader title="Webhooks" description="Endpoints created by publishing workflows with a webhook trigger. Requests must be signed with the endpoint secret." />
+      <PageHeader
+        title="Webhooks"
+        description="Endpoints created by publishing workflows with a webhook trigger. Requests must be signed with the endpoint secret."
+      />
       <PageBody className="flex flex-col gap-4">
         {list.isPending ? (
           <LoadingRows rows={3} />
@@ -58,14 +77,21 @@ export function WebhooksPage() {
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
         ) : list.data.items.length === 0 ? (
           <Panel>
-            <EmptyState icon={<Webhook />} title="No webhook endpoints" description="Add a Webhook Trigger to a workflow and publish it. The endpoint URL and its signing secret are shown once at that point." />
+            <EmptyState
+              icon={<Webhook />}
+              title="No webhook endpoints"
+              description="Add a Webhook Trigger to a workflow and publish it. The endpoint URL and its signing secret are shown once at that point."
+            />
           </Panel>
         ) : (
           list.data.items.map((ep) => (
             <Panel
               key={ep.id}
               title={
-                <Link to={`/w/${workspaceId}/workflows/${ep.workflowId}`} className="hover:underline">
+                <Link
+                  to={`/w/${workspaceId}/workflows/${ep.workflowId}`}
+                  className="hover:underline"
+                >
                   {ep.workflowName}
                 </Link>
               }
@@ -73,7 +99,12 @@ export function WebhooksPage() {
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     {ep.enabled ? 'Receiving' : 'Disabled'}
-                    <Switch aria-label={`Webhook for ${ep.workflowName} enabled`} checked={ep.enabled} disabled={!canManage || update.isPending} onCheckedChange={(enabled) => update.mutate({ ep, enabled })} />
+                    <Switch
+                      aria-label={`Webhook for ${ep.workflowName} enabled`}
+                      checked={ep.enabled}
+                      disabled={!canManage || update.isPending}
+                      onCheckedChange={(enabled) => update.mutate({ ep, enabled })}
+                    />
                   </label>
                   {canManage ? (
                     <Button size="sm" onClick={() => setRotating(ep)}>
@@ -86,16 +117,30 @@ export function WebhooksPage() {
             >
               <div className="flex items-center gap-1 rounded-sm border border-border bg-surface-2 px-2 py-1">
                 <span className="font-mono text-xs text-muted-foreground">POST</span>
-                <code className="min-w-0 flex-1 truncate font-mono text-xs">{absolute(ep.url)}</code>
+                <code className="min-w-0 flex-1 truncate font-mono text-xs">
+                  {absolute(ep.url)}
+                </code>
                 <CopyButton value={absolute(ep.url)} label="Copy endpoint URL" />
               </div>
               <p className="text-xs text-muted-foreground">
-                Secret version {ep.secretVersion} · created {formatRelative(ep.createdAt)} · last request {ep.lastReceivedAt ? <span title={formatDateTime(ep.lastReceivedAt)}>{formatRelative(ep.lastReceivedAt)}</span> : 'never'}
+                Secret version {ep.secretVersion} · created {formatRelative(ep.createdAt)} · last
+                request{' '}
+                {ep.lastReceivedAt ? (
+                  <span title={formatDateTime(ep.lastReceivedAt)}>
+                    {formatRelative(ep.lastReceivedAt)}
+                  </span>
+                ) : (
+                  'never'
+                )}
               </p>
               <details>
-                <summary className="cursor-pointer text-xs text-accent">How to sign a request</summary>
+                <summary className="cursor-pointer text-xs text-accent">
+                  How to sign a request
+                </summary>
                 <p className="my-2 text-xs text-muted-foreground">
-                  Requests older than 5 minutes, with a wrong signature, or replayed with the same signature or Idempotency-Key are rejected. The response is 202 with the execution id.
+                  Requests older than 5 minutes, with a wrong signature, or replayed with the same
+                  signature or Idempotency-Key are rejected. The response is 202 with the execution
+                  id.
                 </p>
                 <JsonView value={signingExample(absolute(ep.url))} />
               </details>
@@ -120,7 +165,8 @@ export function WebhooksPage() {
               <CopyButton value={revealed?.secret ?? ''} label="Copy secret" />
             </div>
             <p className="flex items-start gap-1.5 rounded-sm bg-warning-soft px-2.5 py-2 text-xs text-warning">
-              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> Copy it now. It is not shown again.
+              <AlertTriangle className="mt-px size-3.5 shrink-0" aria-hidden /> Copy it now. It is
+              not shown again.
             </p>
           </div>
           <DialogFooter>

@@ -12,13 +12,18 @@ export const qk = {
   workflowList: (ws: string, filters: object) => ['ws', ws, 'workflows', 'list', filters] as const,
   workflow: (ws: string, id: string) => ['ws', ws, 'workflows', 'detail', id] as const,
   versions: (ws: string, id: string) => ['ws', ws, 'workflows', 'detail', id, 'versions'] as const,
-  version: (ws: string, id: string, v: number) => ['ws', ws, 'workflows', 'detail', id, 'versions', v] as const,
-  workflowWebhook: (ws: string, id: string) => ['ws', ws, 'workflows', 'detail', id, 'webhook'] as const,
+  version: (ws: string, id: string, v: number) =>
+    ['ws', ws, 'workflows', 'detail', id, 'versions', v] as const,
+  workflowWebhook: (ws: string, id: string) =>
+    ['ws', ws, 'workflows', 'detail', id, 'webhook'] as const,
   executions: (ws: string) => ['ws', ws, 'executions'] as const,
-  executionList: (ws: string, filters: object) => ['ws', ws, 'executions', 'list', filters] as const,
+  executionList: (ws: string, filters: object) =>
+    ['ws', ws, 'executions', 'list', filters] as const,
   execution: (ws: string, id: string) => ['ws', ws, 'executions', 'detail', id] as const,
-  executionNodes: (ws: string, id: string) => ['ws', ws, 'executions', 'detail', id, 'nodes'] as const,
-  executionEvents: (ws: string, id: string) => ['ws', ws, 'executions', 'detail', id, 'events'] as const,
+  executionNodes: (ws: string, id: string) =>
+    ['ws', ws, 'executions', 'detail', id, 'nodes'] as const,
+  executionEvents: (ws: string, id: string) =>
+    ['ws', ws, 'executions', 'detail', id, 'events'] as const,
   credentials: (ws: string) => ['ws', ws, 'credentials'] as const,
   schedules: (ws: string) => ['ws', ws, 'schedules'] as const,
   webhooks: (ws: string) => ['ws', ws, 'webhooks'] as const,

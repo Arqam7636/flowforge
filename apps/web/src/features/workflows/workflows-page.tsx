@@ -1,4 +1,14 @@
-import { Archive, ArchiveRestore, Copy, Download, MoreHorizontal, Plus, Search, Upload, Workflow } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  Copy,
+  Download,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Upload,
+  Workflow,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -16,7 +26,14 @@ import { errorMessage } from '@/lib/api';
 import { downloadJson, slugifyFilename } from '@/lib/download';
 import { formatDateTime, formatRelative } from '@/lib/format';
 import { useDebounced } from '@/lib/use-debounced';
-import { exportWorkflow, useDuplicateWorkflow, useUpdateWorkflow, useWorkflowList, type WorkflowFilters, type WorkflowSummary } from './api';
+import {
+  exportWorkflow,
+  useDuplicateWorkflow,
+  useUpdateWorkflow,
+  useWorkflowList,
+  type WorkflowFilters,
+  type WorkflowSummary,
+} from './api';
 import { CreateWorkflowDialog } from './create-workflow-dialog';
 import { ImportDialog } from './import-dialog';
 
@@ -28,7 +45,10 @@ function RowActions({ workspaceId, wf }: { workspaceId: string; wf: WorkflowSumm
   const update = useUpdateWorkflow(workspaceId);
   const doExport = async () => {
     try {
-      downloadJson(`${slugifyFilename(wf.name)}.flowforge.json`, await exportWorkflow(workspaceId, wf.id));
+      downloadJson(
+        `${slugifyFilename(wf.name)}.flowforge.json`,
+        await exportWorkflow(workspaceId, wf.id),
+      );
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -46,16 +66,43 @@ function RowActions({ workspaceId, wf }: { workspaceId: string; wf: WorkflowSumm
         </MenuItem>
         {canWrite ? (
           <>
-            <MenuItem onSelect={() => duplicate.mutate(wf.id, { onSuccess: (copy) => toast.success(`Created ${copy.name}`), onError: (e) => toast.error(errorMessage(e)) })}>
+            <MenuItem
+              onSelect={() =>
+                duplicate.mutate(wf.id, {
+                  onSuccess: (copy) => toast.success(`Created ${copy.name}`),
+                  onError: (e) => toast.error(errorMessage(e)),
+                })
+              }
+            >
               <Copy /> Duplicate
             </MenuItem>
             <MenuSeparator />
             {wf.status === 'active' ? (
-              <MenuItem onSelect={() => update.mutate({ workflowId: wf.id, body: { status: 'archived' } }, { onSuccess: () => toast.success(`Archived ${wf.name}`), onError: (e) => toast.error(errorMessage(e)) })}>
+              <MenuItem
+                onSelect={() =>
+                  update.mutate(
+                    { workflowId: wf.id, body: { status: 'archived' } },
+                    {
+                      onSuccess: () => toast.success(`Archived ${wf.name}`),
+                      onError: (e) => toast.error(errorMessage(e)),
+                    },
+                  )
+                }
+              >
                 <Archive /> Archive
               </MenuItem>
             ) : (
-              <MenuItem onSelect={() => update.mutate({ workflowId: wf.id, body: { status: 'active' } }, { onSuccess: () => toast.success(`Restored ${wf.name}`), onError: (e) => toast.error(errorMessage(e)) })}>
+              <MenuItem
+                onSelect={() =>
+                  update.mutate(
+                    { workflowId: wf.id, body: { status: 'active' } },
+                    {
+                      onSuccess: () => toast.success(`Restored ${wf.name}`),
+                      onError: (e) => toast.error(errorMessage(e)),
+                    },
+                  )
+                }
+              >
                 <ArchiveRestore /> Restore
               </MenuItem>
             )}
@@ -72,29 +119,39 @@ export function WorkflowsPage() {
   const canWrite = useCan(workspaceId, 'workflows.write');
   const [search, setSearch] = useState(params.get('q') ?? '');
   const debounced = useDebounced(search.trim(), 300);
-  const status = (params.get('status') === 'archived' ? 'archived' : 'active') as WorkflowFilters['status'];
-  const sort = (['name', 'created'].includes(params.get('sort') ?? '') ? params.get('sort') : 'updated') as WorkflowFilters['sort'];
+  const status = (
+    params.get('status') === 'archived' ? 'archived' : 'active'
+  ) as WorkflowFilters['status'];
+  const sort = (
+    ['name', 'created'].includes(params.get('sort') ?? '') ? params.get('sort') : 'updated'
+  ) as WorkflowFilters['sort'];
   const [creating, setCreating] = useState(params.get('create') === '1');
   const [importing, setImporting] = useState(false);
   const list = useWorkflowList(workspaceId, { search: debounced, status, sort });
 
   useEffect(() => {
-    setParams((p) => {
-      const n = new URLSearchParams(p);
-      if (debounced) n.set('q', debounced);
-      else n.delete('q');
-      n.delete('create');
-      return n;
-    }, { replace: true });
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (debounced) n.set('q', debounced);
+        else n.delete('q');
+        n.delete('create');
+        return n;
+      },
+      { replace: true },
+    );
   }, [debounced, setParams]);
 
   const setParam = (key: string, value: string | null) =>
-    setParams((p) => {
-      const n = new URLSearchParams(p);
-      if (value) n.set(key, value);
-      else n.delete(key);
-      return n;
-    }, { replace: true });
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (value) n.set(key, value);
+        else n.delete(key);
+        return n;
+      },
+      { replace: true },
+    );
 
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -118,13 +175,36 @@ export function WorkflowsPage() {
       >
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-full max-w-xs">
-            <Search aria-hidden className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Search workflows" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+            <Search
+              aria-hidden
+              className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search workflows"
+              placeholder="Search by name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8"
+            />
           </div>
-          <Segmented label="Status" value={status} onChange={(v) => setParam('status', v === 'active' ? null : v)} options={[{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }]} />
+          <Segmented
+            label="Status"
+            value={status}
+            onChange={(v) => setParam('status', v === 'active' ? null : v)}
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'archived', label: 'Archived' },
+            ]}
+          />
           <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
             Sort by
-            <NativeSelect className="h-7 w-auto text-xs" value={sort} onChange={(e) => setParam('sort', e.target.value === 'updated' ? null : e.target.value)}>
+            <NativeSelect
+              className="h-7 w-auto text-xs"
+              value={sort}
+              onChange={(e) =>
+                setParam('sort', e.target.value === 'updated' ? null : e.target.value)
+              }
+            >
               <option value="updated">Last modified</option>
               <option value="name">Name</option>
               <option value="created">Created</option>
@@ -140,15 +220,34 @@ export function WorkflowsPage() {
             <ErrorState error={list.error} onRetry={() => void list.refetch()} />
           ) : items.length === 0 ? (
             debounced ? (
-              <EmptyState icon={<Search />} title={`No ${status} workflow matches “${debounced}”`} description="Try another name or clear the search." action={<Button size="sm" onClick={() => setSearch('')}>Clear search</Button>} />
+              <EmptyState
+                icon={<Search />}
+                title={`No ${status} workflow matches “${debounced}”`}
+                description="Try another name or clear the search."
+                action={
+                  <Button size="sm" onClick={() => setSearch('')}>
+                    Clear search
+                  </Button>
+                }
+              />
             ) : status === 'archived' ? (
-              <EmptyState icon={<Archive />} title="No archived workflows" description="Archived workflows keep their versions and history but cannot be run." />
+              <EmptyState
+                icon={<Archive />}
+                title="No archived workflows"
+                description="Archived workflows keep their versions and history but cannot be run."
+              />
             ) : (
               <EmptyState
                 icon={<Workflow />}
                 title="Create your first workflow"
                 description="Workflows chain triggers, HTTP calls, conditions and transforms. Start from scratch or import an export."
-                action={canWrite ? (<Button variant="primary" onClick={() => setCreating(true)}><Plus /> Create workflow</Button>) : undefined}
+                action={
+                  canWrite ? (
+                    <Button variant="primary" onClick={() => setCreating(true)}>
+                      <Plus /> Create workflow
+                    </Button>
+                  ) : undefined
+                }
               />
             )
           ) : (
@@ -170,17 +269,26 @@ export function WorkflowsPage() {
                   {items.map((wf) => (
                     <TR key={wf.id}>
                       <TD className="max-w-md">
-                        <Link to={`/w/${workspaceId}/workflows/${wf.id}`} className="font-medium hover:underline">
+                        <Link
+                          to={`/w/${workspaceId}/workflows/${wf.id}`}
+                          className="font-medium hover:underline"
+                        >
                           {wf.name}
                         </Link>
-                        {wf.description ? <p className="truncate text-xs text-muted-foreground">{wf.description}</p> : null}
+                        {wf.description ? (
+                          <p className="truncate text-xs text-muted-foreground">{wf.description}</p>
+                        ) : null}
                       </TD>
-                      <TD className="text-muted-foreground">{wf.triggerType ? TRIGGER_LABEL[wf.triggerType] : '—'}</TD>
+                      <TD className="text-muted-foreground">
+                        {wf.triggerType ? TRIGGER_LABEL[wf.triggerType] : '—'}
+                      </TD>
                       <TD>
                         {wf.latestVersion ? (
                           <span className="flex items-center gap-1.5">
                             <span className="tabular">v{wf.latestVersion}</span>
-                            {wf.hasUnpublishedChanges ? <Badge tone="warning">draft changed</Badge> : null}
+                            {wf.hasUnpublishedChanges ? (
+                              <Badge tone="warning">draft changed</Badge>
+                            ) : null}
                           </span>
                         ) : (
                           <Badge tone="neutral">Not published</Badge>
@@ -188,17 +296,27 @@ export function WorkflowsPage() {
                       </TD>
                       <TD>
                         {wf.lastExecution ? (
-                          <Link to={`/w/${workspaceId}/executions/${wf.lastExecution.id}`} className="inline-flex items-center gap-2 hover:underline">
+                          <Link
+                            to={`/w/${workspaceId}/executions/${wf.lastExecution.id}`}
+                            className="inline-flex items-center gap-2 hover:underline"
+                          >
                             <ExecutionStatusBadge status={wf.lastExecution.status} />
-                            <span className="text-xs text-muted-foreground">{formatRelative(wf.lastExecution.createdAt)}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatRelative(wf.lastExecution.createdAt)}
+                            </span>
                           </Link>
                         ) : (
                           <span className="text-muted-foreground">Never</span>
                         )}
                       </TD>
-                      <TD className="whitespace-nowrap text-muted-foreground" title={formatDateTime(wf.updatedAt)}>
+                      <TD
+                        className="whitespace-nowrap text-muted-foreground"
+                        title={formatDateTime(wf.updatedAt)}
+                      >
                         {formatRelative(wf.updatedAt)}
-                        {wf.createdBy ? <span className="block text-xs">by {wf.createdBy.displayName}</span> : null}
+                        {wf.createdBy ? (
+                          <span className="block text-xs">by {wf.createdBy.displayName}</span>
+                        ) : null}
                       </TD>
                       <TD>
                         <RowActions workspaceId={workspaceId} wf={wf} />
@@ -209,7 +327,12 @@ export function WorkflowsPage() {
               </Table>
               {list.hasNextPage ? (
                 <div className="border-t border-border p-2 text-center">
-                  <Button size="sm" variant="ghost" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void list.fetchNextPage()}
+                    disabled={list.isFetchingNextPage}
+                  >
                     {list.isFetchingNextPage ? 'Loading…' : 'Load more'}
                   </Button>
                 </div>

@@ -15,7 +15,14 @@ interface DialogContentProps extends Omit<React.ComponentProps<typeof D.Content>
 
 const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };
 
-export function DialogContent({ title, description, size = 'md', className, children, ...props }: DialogContentProps) {
+export function DialogContent({
+  title,
+  description,
+  size = 'md',
+  className,
+  children,
+  ...props
+}: DialogContentProps) {
   return (
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
@@ -31,9 +38,16 @@ export function DialogContent({ title, description, size = 'md', className, chil
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5">
           <div>
             <D.Title className="text-[15px] font-semibold">{title}</D.Title>
-            {description ? <D.Description className="mt-0.5 text-[13px] text-muted-foreground">{description}</D.Description> : null}
+            {description ? (
+              <D.Description className="mt-0.5 text-[13px] text-muted-foreground">
+                {description}
+              </D.Description>
+            ) : null}
           </div>
-          <D.Close className="rounded-sm p-1 text-muted-foreground hover:bg-surface-2 hover:text-foreground" aria-label="Close">
+          <D.Close
+            className="rounded-sm p-1 text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            aria-label="Close"
+          >
             <X className="size-4" />
           </D.Close>
         </div>
@@ -44,11 +58,26 @@ export function DialogContent({ title, description, size = 'md', className, chil
 }
 
 export function DialogFooter({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('-mx-5 -mb-4 mt-5 flex justify-end gap-2 border-t border-border bg-surface-2/50 px-5 py-3', className)}>{children}</div>;
+  return (
+    <div
+      className={cn(
+        '-mx-5 -mb-4 mt-5 flex justify-end gap-2 border-t border-border bg-surface-2/50 px-5 py-3',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** Side sheet for detail views (node inspection, version history). */
-export function SheetContent({ title, description, className, children, ...props }: DialogContentProps) {
+export function SheetContent({
+  title,
+  description,
+  className,
+  children,
+  ...props
+}: DialogContentProps) {
   return (
     <D.Portal>
       <D.Overlay className="fixed inset-0 z-50 bg-black/30" />
@@ -63,9 +92,16 @@ export function SheetContent({ title, description, className, children, ...props
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-3.5">
           <div className="min-w-0">
             <D.Title className="truncate text-[15px] font-semibold">{title}</D.Title>
-            {description ? <D.Description className="mt-0.5 text-[13px] text-muted-foreground">{description}</D.Description> : null}
+            {description ? (
+              <D.Description className="mt-0.5 text-[13px] text-muted-foreground">
+                {description}
+              </D.Description>
+            ) : null}
           </div>
-          <D.Close className="rounded-sm p-1 text-muted-foreground hover:bg-surface-2 hover:text-foreground" aria-label="Close">
+          <D.Close
+            className="rounded-sm p-1 text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+            aria-label="Close"
+          >
             <X className="size-4" />
           </D.Close>
         </div>

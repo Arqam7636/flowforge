@@ -49,11 +49,19 @@ export async function unwrap<T>(promise: Promise<FetchResult<T>>): Promise<T> {
     result = await promise;
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new ApiError(0, null, 'Cannot reach the FlowForge API. Check your connection and try again.');
+    throw new ApiError(
+      0,
+      null,
+      'Cannot reach the FlowForge API. Check your connection and try again.',
+    );
   }
   if (result.response.ok) return result.data as T;
   const problem = isProblem(result.error) ? result.error : null;
-  throw new ApiError(result.response.status, problem, `Request failed with status ${result.response.status}`);
+  throw new ApiError(
+    result.response.status,
+    problem,
+    `Request failed with status ${result.response.status}`,
+  );
 }
 
 export function errorMessage(err: unknown): string {
@@ -65,5 +73,7 @@ export function errorMessage(err: unknown): string {
 /** Field errors from a 400 problem document keyed by JSON path, for form display. */
 export function fieldErrors(err: unknown): Record<string, string> {
   if (!(err instanceof ApiError) || !err.problem?.errors) return {};
-  return Object.fromEntries(err.problem.errors.map((e) => [e.path.replace(/^\//, '').replace(/\//g, '.'), e.message]));
+  return Object.fromEntries(
+    err.problem.errors.map((e) => [e.path.replace(/^\//, '').replace(/\//g, '.'), e.message]),
+  );
 }

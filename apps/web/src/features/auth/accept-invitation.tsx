@@ -27,14 +27,29 @@ export function AcceptInvitationPage() {
         : errorMessage(accept.error)
     : null;
   return (
-    <AuthLayout title="Join a workspace" subtitle={me ? `Signed in as ${me.user.email}` : undefined} footer={<Link className="text-accent hover:underline" to="/">Go to your workspaces</Link>}>
+    <AuthLayout
+      title="Join a workspace"
+      subtitle={me ? `Signed in as ${me.user.email}` : undefined}
+      footer={
+        <Link className="text-accent hover:underline" to="/">
+          Go to your workspaces
+        </Link>
+      }
+    >
       {!token ? (
         <p className="text-[13px]">This page needs the link from your invitation email.</p>
       ) : (
         <div className="flex flex-col gap-4">
           <FormError message={message} />
-          <p className="text-[13px]">Accepting adds you to the workspace with the role chosen by the person who invited you.</p>
-          <Button variant="primary" className="self-end" disabled={accept.isPending} onClick={() => accept.mutate()}>
+          <p className="text-[13px]">
+            Accepting adds you to the workspace with the role chosen by the person who invited you.
+          </p>
+          <Button
+            variant="primary"
+            className="self-end"
+            disabled={accept.isPending}
+            onClick={() => accept.mutate()}
+          >
             Accept invitation
           </Button>
         </div>

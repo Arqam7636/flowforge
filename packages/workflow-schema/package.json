@@ -12,7 +12,10 @@
     },
     "./schema/*": "./schema/*"
   },
-  "files": ["dist", "schema"],
+  "files": [
+    "dist",
+    "schema"
+  ],
   "scripts": {
     "generate": "node scripts/compile-schemas.mjs",
     "build": "node scripts/compile-schemas.mjs && tsc -p tsconfig.build.json",

@@ -20,15 +20,15 @@ side effects are not claimed.
 
 ## 2. Workflow execution states
 
-| Status       | Meaning                                                                    | Terminal |
-| ------------ | -------------------------------------------------------------------------- | -------- |
-| `QUEUED`     | Durable record exists; waiting for the orchestrator to start it.           | no       |
-| `RUNNING`    | Nodes are being scheduled. `stop_reason` may be set while winding down.    | no       |
-| `CANCELLING` | A user cancellation was accepted; waiting for running nodes to resolve.    | no       |
-| `SUCCEEDED`  | Every node is terminal and no active node failed.                          | yes      |
-| `FAILED`     | A node failed permanently (fail-fast), or the execution could not start.   | yes      |
-| `CANCELLED`  | Cancelled by a user; all nodes resolved.                                   | yes      |
-| `TIMED_OUT`  | The workflow deadline (or the queue-wait limit) passed; all nodes resolved.| yes      |
+| Status       | Meaning                                                                     | Terminal |
+| ------------ | --------------------------------------------------------------------------- | -------- |
+| `QUEUED`     | Durable record exists; waiting for the orchestrator to start it.            | no       |
+| `RUNNING`    | Nodes are being scheduled. `stop_reason` may be set while winding down.     | no       |
+| `CANCELLING` | A user cancellation was accepted; waiting for running nodes to resolve.     | no       |
+| `SUCCEEDED`  | Every node is terminal and no active node failed.                           | yes      |
+| `FAILED`     | A node failed permanently (fail-fast), or the execution could not start.    | yes      |
+| `CANCELLED`  | Cancelled by a user; all nodes resolved.                                    | yes      |
+| `TIMED_OUT`  | The workflow deadline (or the queue-wait limit) passed; all nodes resolved. | yes      |
 
 ```mermaid
 stateDiagram-v2
@@ -51,10 +51,10 @@ The allowed transitions are also enforced by the `executions_guard_transition` t
 `executions.stop_reason` is **write-once** (trigger-enforced). Whichever stop condition commits
 first wins:
 
-* `CANCELLED` — user request. Status becomes `CANCELLING` in the same transaction.
-* `FAILED` — fail-fast after an active node reached `FAILED`, `TIMED_OUT` or `OUTCOME_UNKNOWN`.
+- `CANCELLED` — user request. Status becomes `CANCELLING` in the same transaction.
+- `FAILED` — fail-fast after an active node reached `FAILED`, `TIMED_OUT` or `OUTCOME_UNKNOWN`.
   Status stays `RUNNING` while running nodes wind down.
-* `TIMED_OUT` — `deadline_at` passed. Status stays `RUNNING` while winding down.
+- `TIMED_OUT` — `deadline_at` passed. Status stays `RUNNING` while winding down.
 
 Once `stop_reason` is set: no node may become `READY`; `PENDING`, `READY`, `RETRY_WAIT` and
 `WAITING` nodes are moved to `CANCELLED`; `RUNNING` nodes receive a cancellation signal and are
@@ -68,7 +68,7 @@ execution that already has a different stop reason is answered with `409 Conflic
 | State             | Meaning                                                               | Terminal |
 | ----------------- | --------------------------------------------------------------------- | -------- |
 | `PENDING`         | Some incoming edge is unresolved.                                     | no       |
-| `READY`           | Dependencies satisfied; a dispatch message exists or will be sent.   | no       |
+| `READY`           | Dependencies satisfied; a dispatch message exists or will be sent.    | no       |
 | `RUNNING`         | Claimed by a worker holding a lease (`lease_owner`, `fencing_token`). | no       |
 | `RETRY_WAIT`      | Failed retryably; `next_attempt_at` holds the durable retry time.     | no       |
 | `WAITING`         | Delay node; `next_attempt_at` holds the durable wake-up time.         | no       |
@@ -112,18 +112,18 @@ trigger.
 
 ## 4. Who performs which transition
 
-| Transition                                             | Performed by                 |
-| ------------------------------------------------------ | ---------------------------- |
-| INSERT execution (`QUEUED`) + `execution.queued` event + `execution.start` outbox | API (manual, webhook, re-run), scheduler (schedule) |
-| Request cancellation (`stop_reason=CANCELLED`, `CANCELLING` or direct `CANCELLED` if `QUEUED`) | API |
-| `QUEUED → RUNNING`, initialize node/edge rows, trigger node `SUCCEEDED` | orchestrator (`start`) |
-| Edge resolution, `PENDING → READY/SKIPPED`, dispatch outbox, finalization | orchestrator (`advance`) |
-| `READY → RUNNING` (claim), lease renewal                | worker                       |
-| `RUNNING → terminal / RETRY_WAIT` (fenced)             | worker                       |
-| `RUNNING → RETRY_WAIT/FAILED/OUTCOME_UNKNOWN/CANCELLED` after lease expiry | orchestrator (reconciler) |
-| `RETRY_WAIT → READY`, `WAITING → SUCCEEDED`, deadlines | orchestrator (timers)        |
-| Outbox publication state, dead letters                 | orchestrator (relay)         |
-| Schedule `next_fire_at`, `scheduled_occurrences`       | orchestrator (scheduler)     |
+| Transition                                                                                     | Performed by                                        |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| INSERT execution (`QUEUED`) + `execution.queued` event + `execution.start` outbox              | API (manual, webhook, re-run), scheduler (schedule) |
+| Request cancellation (`stop_reason=CANCELLED`, `CANCELLING` or direct `CANCELLED` if `QUEUED`) | API                                                 |
+| `QUEUED → RUNNING`, initialize node/edge rows, trigger node `SUCCEEDED`                        | orchestrator (`start`)                              |
+| Edge resolution, `PENDING → READY/SKIPPED`, dispatch outbox, finalization                      | orchestrator (`advance`)                            |
+| `READY → RUNNING` (claim), lease renewal                                                       | worker                                              |
+| `RUNNING → terminal / RETRY_WAIT` (fenced)                                                     | worker                                              |
+| `RUNNING → RETRY_WAIT/FAILED/OUTCOME_UNKNOWN/CANCELLED` after lease expiry                     | orchestrator (reconciler)                           |
+| `RETRY_WAIT → READY`, `WAITING → SUCCEEDED`, deadlines                                         | orchestrator (timers)                               |
+| Outbox publication state, dead letters                                                         | orchestrator (relay)                                |
+| Schedule `next_fire_at`, `scheduled_occurrences`                                               | orchestrator (scheduler)                            |
 
 ## 5. Locking protocol
 
@@ -134,8 +134,8 @@ all writers of one execution, makes event sequence allocation trivially gap-free
 
 Exceptions, each a single-row compare-and-set that does not need the execution lock:
 
-* Worker lease renewal: `UPDATE node_executions SET lease_expires_at = now() + $d WHERE id = $1
-  AND state = 'RUNNING' AND fencing_token = $token RETURNING (SELECT stop_reason …)`.
+- Worker lease renewal: `UPDATE node_executions SET lease_expires_at = now() + $d WHERE id = $1
+AND state = 'RUNNING' AND fencing_token = $token RETURNING (SELECT stop_reason …)`.
 
 Lock ordering when more than one execution is touched (reconciliation batches): process
 executions one at a time, each in its own transaction. Batch scans use
@@ -162,7 +162,15 @@ Stream entries have a single field `m` containing compact JSON (schema:
 `packages/workflow-schema/schema/queue-message.v1.schema.json`):
 
 ```json
-{"v":1,"type":"node.dispatch","executionId":"…","nodeExecutionId":"…","attempt":2,"outboxId":"123","traceparent":"00-…"}
+{
+  "v": 1,
+  "type": "node.dispatch",
+  "executionId": "…",
+  "nodeExecutionId": "…",
+  "attempt": 2,
+  "outboxId": "123",
+  "traceparent": "00-…"
+}
 ```
 
 Messages carry identifiers only — never credentials, inputs or outputs. Consumers treat them as
@@ -205,23 +213,23 @@ Runs under the execution lock and is purely a function of durable state, so dupl
 
 1. If terminal: ack.
 2. **Propagate**: for each terminal node with `propagated_at IS NULL`, ordered by node id:
-   * `SUCCEEDED`: outgoing edges whose `source_handle` is in the node's selected handles become
+   - `SUCCEEDED`: outgoing edges whose `source_handle` is in the node's selected handles become
      `ACTIVE`, the rest `INACTIVE`. Selected handles: condition → `["true"]` or `["false"]` from
      `output.result`; every other node → all of its handles.
-   * any other terminal state: all outgoing edges `INACTIVE`.
-   * Set `propagated_at`.
-   * If the node is `FAILED`, `TIMED_OUT` or `OUTCOME_UNKNOWN` and `stop_reason` is null, set
+   - any other terminal state: all outgoing edges `INACTIVE`.
+   - Set `propagated_at`.
+   - If the node is `FAILED`, `TIMED_OUT` or `OUTCOME_UNKNOWN` and `stop_reason` is null, set
      `stop_reason = 'FAILED'` and `error = {code:'node-failed', nodeId}`.
 3. If `stop_reason` is set: cancel non-running, non-terminal nodes (`PENDING`, `READY`,
    `RETRY_WAIT`, `WAITING` → `CANCELLED`, propagated immediately) and go to step 6.
 4. **Activate**: for each `PENDING` node whose incoming edges are all resolved:
-   * ≥ 1 `ACTIVE` → `READY` (`ready_at = now()`);
-   * all `INACTIVE` → `SKIPPED` (then propagate it; loop until fixpoint — bounded by node count).
+   - ≥ 1 `ACTIVE` → `READY` (`ready_at = now()`);
+   - all `INACTIVE` → `SKIPPED` (then propagate it; loop until fixpoint — bounded by node count).
 5. **Dispatch**: among `READY` nodes with `dispatched_at IS NULL`, in node-id order, dispatch
    while the number of `RUNNING` + dispatched `READY` nodes is below
    `settings.maxParallelNodes` (default 8, capped by `ENGINE_MAX_PARALLEL_NODES_PER_EXECUTION`):
-   * delay node: `READY → WAITING`, `next_attempt_at = now() + durationMs` (no worker involved);
-   * otherwise set `dispatched_at = now()` and insert outbox `node.dispatch`.
+   - delay node: `READY → WAITING`, `next_attempt_at = now() + durationMs` (no worker involved);
+   - otherwise set `dispatched_at = now()` and insert outbox `node.dispatch`.
 6. **Finalize**: if no node is `RUNNING` and either every node is terminal or `stop_reason` is
    set: compute the terminal status (`stop_reason`, else `SUCCEEDED`), set `finished_at`, emit
    the terminal event.
@@ -235,24 +243,24 @@ default limits; rows are read with one indexed query per table.
 Each loop selects due rows with `FOR UPDATE SKIP LOCKED LIMIT n` to find candidate executions,
 then handles each execution in its own locked transaction:
 
-* `RETRY_WAIT` with `next_attempt_at <= now()` → `READY` (`dispatched_at = NULL`), then advance.
-* `WAITING` with `next_attempt_at <= now()` → `SUCCEEDED` with output
+- `RETRY_WAIT` with `next_attempt_at <= now()` → `READY` (`dispatched_at = NULL`), then advance.
+- `WAITING` with `next_attempt_at <= now()` → `SUCCEEDED` with output
   `{"delayedMs": …, "resumedAt": …}`, then advance.
-* `RUNNING`/`CANCELLING` with `deadline_at <= now()` and no stop reason → `stop_reason =
-  'TIMED_OUT'`, then advance (which cancels pending work and signals running nodes).
-* `QUEUED` with `queue_expires_at <= now()` → `TIMED_OUT`.
+- `RUNNING`/`CANCELLING` with `deadline_at <= now()` and no stop reason → `stop_reason =
+'TIMED_OUT'`, then advance (which cancels pending work and signals running nodes).
+- `QUEUED` with `queue_expires_at <= now()` → `TIMED_OUT`.
 
 ### 7.4 Reconciler (every `ENGINE_RECONCILE_INTERVAL`, default 5 s)
 
 Recovers from lost messages and crashed processes without trusting Redis:
 
-| Condition                                                                 | Action |
-| ------------------------------------------------------------------------- | ------ |
-| `QUEUED` for longer than `ENGINE_REDISPATCH_AFTER` (default 10 s)         | run `start` directly (oldest first; a no-op while limits are reached) |
-| `READY` with `dispatched_at < now() - ENGINE_REDISPATCH_AFTER`            | re-insert outbox `node.dispatch`, bump `dispatched_at` |
-| `RUNNING` node with `lease_expires_at < now()`                            | lease recovery (§8.3) |
-| `RUNNING`/`CANCELLING` execution with unpropagated terminal nodes, or `last_progress_at` older than `ENGINE_STALL_AFTER` (default 30 s) | insert outbox `execution.advance` |
-| Outbox rows published more than `ENGINE_REDISPATCH_AFTER` ago whose work is still pending | covered by the rows above (state-based, not message-based) |
+| Condition                                                                                                                               | Action                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `QUEUED` for longer than `ENGINE_REDISPATCH_AFTER` (default 10 s)                                                                       | run `start` directly (oldest first; a no-op while limits are reached) |
+| `READY` with `dispatched_at < now() - ENGINE_REDISPATCH_AFTER`                                                                          | re-insert outbox `node.dispatch`, bump `dispatched_at`                |
+| `RUNNING` node with `lease_expires_at < now()`                                                                                          | lease recovery (§8.3)                                                 |
+| `RUNNING`/`CANCELLING` execution with unpropagated terminal nodes, or `last_progress_at` older than `ENGINE_STALL_AFTER` (default 30 s) | insert outbox `execution.advance`                                     |
+| Outbox rows published more than `ENGINE_REDISPATCH_AFTER` ago whose work is still pending                                               | covered by the rows above (state-based, not message-based)            |
 
 Recovery actions write an execution event (`recovery.redispatched`, `recovery.lease_expired`)
 so the timeline shows why work was recovered. Re-dispatch is bounded: a node is re-dispatched at
@@ -313,22 +321,22 @@ acked.
 
 Result → new state:
 
-| Handler outcome                                              | Attempts remain | New state |
-| ------------------------------------------------------------ | --------------- | --------- |
-| success                                                      | –               | `SUCCEEDED` |
-| retryable error                                              | yes             | `RETRY_WAIT` (`next_attempt_at` = backoff, honoring `Retry-After` within `maxDelayMs`) |
-| retryable error                                              | no              | `FAILED` |
-| node timeout, operation idempotent                           | yes / no        | `RETRY_WAIT` / `TIMED_OUT` |
-| permanent error                                              | –               | `FAILED` |
-| ambiguous error (request may have been processed) and operation non-idempotent | – | `OUTCOME_UNKNOWN` |
-| cancelled because `stop_reason` set                          | –               | `CANCELLED` |
+| Handler outcome                                                                | Attempts remain | New state                                                                              |
+| ------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------- |
+| success                                                                        | –               | `SUCCEEDED`                                                                            |
+| retryable error                                                                | yes             | `RETRY_WAIT` (`next_attempt_at` = backoff, honoring `Retry-After` within `maxDelayMs`) |
+| retryable error                                                                | no              | `FAILED`                                                                               |
+| node timeout, operation idempotent                                             | yes / no        | `RETRY_WAIT` / `TIMED_OUT`                                                             |
+| permanent error                                                                | –               | `FAILED`                                                                               |
+| ambiguous error (request may have been processed) and operation non-idempotent | –               | `OUTCOME_UNKNOWN`                                                                      |
+| cancelled because `stop_reason` set                                            | –               | `CANCELLED`                                                                            |
 
 Lease recovery (reconciler) for a `RUNNING` node whose lease expired:
 
-* execution has `stop_reason` → `CANCELLED`;
-* node operation idempotent and attempts remain → `RETRY_WAIT` (`next_attempt_at = now()`);
-* idempotent, no attempts remain → `FAILED` (`lease-expired`);
-* non-idempotent (email, POST/PATCH without `idempotent: true`) → `OUTCOME_UNKNOWN`.
+- execution has `stop_reason` → `CANCELLED`;
+- node operation idempotent and attempts remain → `RETRY_WAIT` (`next_attempt_at = now()`);
+- idempotent, no attempts remain → `FAILED` (`lease-expired`);
+- non-idempotent (email, POST/PATCH without `idempotent: true`) → `OUTCOME_UNKNOWN`.
 
 The abandoned `node_attempts` row is marked `ABANDONED`.
 
@@ -353,17 +361,17 @@ error summaries — never node outputs (clients fetch outputs via the nodes endp
 
 ## 10. Limits (defaults; operator-configurable)
 
-| Limit                                   | Default  | Variable |
-| --------------------------------------- | -------- | -------- |
-| Nodes per workflow                      | 100      | `WORKFLOW_MAX_NODES` |
-| Edges per workflow                      | 200      | `WORKFLOW_MAX_EDGES` |
-| Trigger input / webhook body            | 256 KiB  | `EXECUTION_MAX_INPUT_BYTES` |
-| Node output                             | 256 KiB  | `ENGINE_MAX_OUTPUT_BYTES` |
-| Expression depth                        | 16       | fixed |
-| Workflow timeout                        | 24 h (max 30 d) | `settings.timeoutMs` |
-| Queue wait before `TIMED_OUT`           | 1 h      | `EXECUTION_MAX_QUEUE_WAIT` |
-| Parallel nodes per execution            | 8        | `ENGINE_MAX_PARALLEL_NODES_PER_EXECUTION` |
-| Running executions per workspace        | 20       | `workspaces.max_concurrent_executions` |
-| Running executions globally             | 500      | `ENGINE_GLOBAL_MAX_RUNNING_EXECUTIONS` |
-| Running nodes per workspace             | 50       | `ENGINE_WORKSPACE_MAX_RUNNING_NODES` |
-| Worker concurrency (per process)        | 16       | `WORKER_CONCURRENCY` |
+| Limit                            | Default         | Variable                                  |
+| -------------------------------- | --------------- | ----------------------------------------- |
+| Nodes per workflow               | 100             | `WORKFLOW_MAX_NODES`                      |
+| Edges per workflow               | 200             | `WORKFLOW_MAX_EDGES`                      |
+| Trigger input / webhook body     | 256 KiB         | `EXECUTION_MAX_INPUT_BYTES`               |
+| Node output                      | 256 KiB         | `ENGINE_MAX_OUTPUT_BYTES`                 |
+| Expression depth                 | 16              | fixed                                     |
+| Workflow timeout                 | 24 h (max 30 d) | `settings.timeoutMs`                      |
+| Queue wait before `TIMED_OUT`    | 1 h             | `EXECUTION_MAX_QUEUE_WAIT`                |
+| Parallel nodes per execution     | 8               | `ENGINE_MAX_PARALLEL_NODES_PER_EXECUTION` |
+| Running executions per workspace | 20              | `workspaces.max_concurrent_executions`    |
+| Running executions globally      | 500             | `ENGINE_GLOBAL_MAX_RUNNING_EXECUTIONS`    |
+| Running nodes per workspace      | 50              | `ENGINE_WORKSPACE_MAX_RUNNING_NODES`      |
+| Worker concurrency (per process) | 16              | `WORKER_CONCURRENCY`                      |

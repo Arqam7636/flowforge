@@ -25,7 +25,10 @@ const passwordSchema = z
     newPassword: z.string().min(12, 'Use at least 12 characters.').max(256),
     confirm: z.string(),
   })
-  .refine((v) => v.newPassword === v.confirm, { path: ['confirm'], message: 'The passwords do not match.' });
+  .refine((v) => v.newPassword === v.confirm, {
+    path: ['confirm'],
+    message: 'The passwords do not match.',
+  });
 
 function SessionsPanel() {
   const qc = useQueryClient();
@@ -34,7 +37,8 @@ function SessionsPanel() {
     queryFn: ({ signal }) => unwrap(api.GET('/auth/sessions', { signal })),
   });
   const revoke = useMutation({
-    mutationFn: (sessionId: string) => unwrap(api.DELETE('/auth/sessions/{sessionId}', { params: { path: { sessionId } } })),
+    mutationFn: (sessionId: string) =>
+      unwrap(api.DELETE('/auth/sessions/{sessionId}', { params: { path: { sessionId } } })),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.sessions });
       toast.success('Session signed out');
@@ -54,14 +58,22 @@ function SessionsPanel() {
               <Monitor className="size-4 text-muted-foreground" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
-                  {describeUserAgent(s.userAgent)} {s.current ? <Badge tone="accent">This session</Badge> : null}
+                  {describeUserAgent(s.userAgent)}{' '}
+                  {s.current ? <Badge tone="accent">This session</Badge> : null}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {s.ipAddress ?? 'unknown address'} · last active <span title={formatDateTime(s.lastSeenAt)}>{formatRelative(s.lastSeenAt)}</span> · expires {formatRelative(s.expiresAt)}
+                  {s.ipAddress ?? 'unknown address'} · last active{' '}
+                  <span title={formatDateTime(s.lastSeenAt)}>{formatRelative(s.lastSeenAt)}</span> ·
+                  expires {formatRelative(s.expiresAt)}
                 </p>
               </div>
               {!s.current ? (
-                <Button size="sm" variant="danger-outline" onClick={() => revoke.mutate(s.id)} disabled={revoke.isPending}>
+                <Button
+                  size="sm"
+                  variant="danger-outline"
+                  onClick={() => revoke.mutate(s.id)}
+                  disabled={revoke.isPending}
+                >
                   Sign out
                 </Button>
               ) : null}
@@ -76,9 +88,17 @@ function SessionsPanel() {
 function PasswordPanel() {
   const accept = useAcceptSession();
   const qc = useQueryClient();
-  const form = useForm<z.infer<typeof passwordSchema>>({ resolver: zodResolver(passwordSchema), defaultValues: { currentPassword: '', newPassword: '', confirm: '' } });
+  const form = useForm<z.infer<typeof passwordSchema>>({
+    resolver: zodResolver(passwordSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirm: '' },
+  });
   const change = useMutation({
-    mutationFn: (v: z.infer<typeof passwordSchema>) => unwrap(api.POST('/auth/password/change', { body: { currentPassword: v.currentPassword, newPassword: v.newPassword } })),
+    mutationFn: (v: z.infer<typeof passwordSchema>) =>
+      unwrap(
+        api.POST('/auth/password/change', {
+          body: { currentPassword: v.currentPassword, newPassword: v.newPassword },
+        }),
+      ),
     onSuccess: (me) => {
       accept(me);
       form.reset();
@@ -89,16 +109,48 @@ function PasswordPanel() {
   const e = form.formState.errors;
   return (
     <Panel title="Change password" bodyClassName="p-4">
-      <form noValidate onSubmit={form.handleSubmit((v) => change.mutate(v))} className="flex max-w-sm flex-col gap-4">
-        <FormError message={change.isError ? (change.error instanceof ApiError && change.error.status === 401 ? 'The current password is incorrect.' : errorMessage(change.error)) : null} />
+      <form
+        noValidate
+        onSubmit={form.handleSubmit((v) => change.mutate(v))}
+        className="flex max-w-sm flex-col gap-4"
+      >
+        <FormError
+          message={
+            change.isError
+              ? change.error instanceof ApiError && change.error.status === 401
+                ? 'The current password is incorrect.'
+                : errorMessage(change.error)
+              : null
+          }
+        />
         <Field id="pw-current" label="Current password" error={e.currentPassword?.message}>
-          <Input id="pw-current" type="password" autoComplete="current-password" {...form.register('currentPassword')} />
+          <Input
+            id="pw-current"
+            type="password"
+            autoComplete="current-password"
+            {...form.register('currentPassword')}
+          />
         </Field>
-        <Field id="pw-new" label="New password" hint="At least 12 characters." error={e.newPassword?.message}>
-          <Input id="pw-new" type="password" autoComplete="new-password" {...form.register('newPassword')} />
+        <Field
+          id="pw-new"
+          label="New password"
+          hint="At least 12 characters."
+          error={e.newPassword?.message}
+        >
+          <Input
+            id="pw-new"
+            type="password"
+            autoComplete="new-password"
+            {...form.register('newPassword')}
+          />
         </Field>
         <Field id="pw-confirm" label="Repeat new password" error={e.confirm?.message}>
-          <Input id="pw-confirm" type="password" autoComplete="new-password" {...form.register('confirm')} />
+          <Input
+            id="pw-confirm"
+            type="password"
+            autoComplete="new-password"
+            {...form.register('confirm')}
+          />
         </Field>
         <Button type="submit" variant="primary" className="self-start" disabled={change.isPending}>
           Change password
@@ -113,7 +165,10 @@ export function AccountPage() {
   return (
     <div className="min-h-dvh bg-background">
       <div className="flex h-12 items-center gap-3 border-b border-border bg-surface px-4">
-        <Link to="/" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="size-4" aria-hidden /> Back to workspace
         </Link>
         <span className="ml-auto">
@@ -121,7 +176,10 @@ export function AccountPage() {
         </span>
       </div>
       <main id="main">
-        <PageHeader title="Account" description={me ? `${me.user.displayName} · ${me.user.email}` : undefined} />
+        <PageHeader
+          title="Account"
+          description={me ? `${me.user.displayName} · ${me.user.email}` : undefined}
+        />
         <PageBody className="flex max-w-3xl flex-col gap-5">
           <SessionsPanel />
           <PasswordPanel />

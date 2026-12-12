@@ -16,17 +16,48 @@ export function ExecutionsChart({ data, range }: { data: Point[]; range: '24h' |
     <figure>
       <div className="h-56" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }} barCategoryGap={2}>
+          <BarChart
+            data={data}
+            margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+            barCategoryGap={2}
+          >
             <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis dataKey="bucketStart" tickFormatter={(v: string) => format(new Date(v), tickFormat)} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={{ stroke: 'var(--border)' }} minTickGap={24} />
-            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} tickLine={false} axisLine={false} width={44} />
+            <XAxis
+              dataKey="bucketStart"
+              tickFormatter={(v: string) => format(new Date(v), tickFormat)}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+              tickLine={false}
+              axisLine={{ stroke: 'var(--border)' }}
+              minTickGap={24}
+            />
+            <YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+              tickLine={false}
+              axisLine={false}
+              width={44}
+            />
             <Tooltip
               cursor={{ fill: 'var(--surface-2)' }}
-              labelFormatter={(v) => format(new Date(String(v)), range === '24h' ? 'MMM d, HH:mm' : 'MMM d, yyyy')}
-              contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12 }}
+              labelFormatter={(v) =>
+                format(new Date(String(v)), range === '24h' ? 'MMM d, HH:mm' : 'MMM d, yyyy')
+              }
+              contentStyle={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: 6,
+                fontSize: 12,
+              }}
             />
             {SERIES.map((s) => (
-              <Bar key={s.key} dataKey={s.key} name={s.label} stackId="x" fill={s.color} isAnimationActive={false} />
+              <Bar
+                key={s.key}
+                dataKey={s.key}
+                name={s.label}
+                stackId="x"
+                fill={s.color}
+                isAnimationActive={false}
+              />
             ))}
           </BarChart>
         </ResponsiveContainer>

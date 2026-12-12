@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { addNode, connect, createWorkflowViaUi, expectNoValidationIssues, fillField, publish, registerViaUi, runFromEditor } from '../support/helpers';
+import {
+  addNode,
+  connect,
+  createWorkflowViaUi,
+  expectNoValidationIssues,
+  fillField,
+  publish,
+  registerViaUi,
+  runFromEditor,
+} from '../support/helpers';
 
 /**
  * Master journey (all through the UI): register → workspace → build a workflow visually →
@@ -33,22 +42,37 @@ test('build, publish, run, inspect and re-run a workflow', async ({ page }) => {
   for (const id of ['trigger', 'fetch_customer', 'announce']) {
     await expect(graph.getByTestId(`node-${id}`)).toContainText('Succeeded');
   }
-  await expect(page.getByRole('list', { name: 'Execution timeline' })).toContainText('Customer email: customer42@example.test');
+  await expect(page.getByRole('list', { name: 'Execution timeline' })).toContainText(
+    'Customer email: customer42@example.test',
+  );
 
   // Inspect a node's sanitized output.
-  await page.getByRole('row', { name: /^fetch_customer/ }).getByRole('button', { name: 'fetch_customer' }).click();
-  await expect(page.getByRole('dialog').filter({ hasText: 'fetch_customer' })).toContainText('customer42@example.test');
+  await page
+    .getByRole('row', { name: /^fetch_customer/ })
+    .getByRole('button', { name: 'fetch_customer' })
+    .click();
+  await expect(page.getByRole('dialog').filter({ hasText: 'fetch_customer' })).toContainText(
+    'customer42@example.test',
+  );
   await page.keyboard.press('Escape');
 
   // Execution history shows the run.
   await page.getByRole('link', { name: 'Executions' }).first().click();
-  await expect(page.getByRole('row').filter({ hasText: 'Customer lookup' }).first()).toContainText('Succeeded');
+  await expect(page.getByRole('row').filter({ hasText: 'Customer lookup' }).first()).toContainText(
+    'Succeeded',
+  );
 
   // Re-run creates a new execution that references the original.
   await page.goto(`/w/${workspaceId}/executions/${executionId}`);
   await page.getByRole('button', { name: 'Re-run' }).click();
-  await page.getByRole('alertdialog', { name: 'Re-run this execution?' }).or(page.getByRole('dialog', { name: 'Re-run this execution?' })).getByRole('button', { name: /re-run/i }).click();
-  await page.waitForURL((url) => url.pathname.includes('/executions/') && !url.pathname.endsWith(executionId));
+  await page
+    .getByRole('alertdialog', { name: 'Re-run this execution?' })
+    .or(page.getByRole('dialog', { name: 'Re-run this execution?' }))
+    .getByRole('button', { name: /re-run/i })
+    .click();
+  await page.waitForURL(
+    (url) => url.pathname.includes('/executions/') && !url.pathname.endsWith(executionId),
+  );
   await expect(page.getByText(/Re-run of/)).toBeVisible();
   await expect(page.getByText('Execution status: Succeeded')).toBeVisible({ timeout: 30_000 });
 });

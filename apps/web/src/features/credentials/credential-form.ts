@@ -33,7 +33,10 @@ export function credentialFormSchema(mode: 'create' | 'edit') {
     })
     .superRefine((v, ctx) => {
       if (mode === 'edit' && !v.replaceSecret) return;
-      const need = (field: 'token' | 'key' | 'username' | 'password' | 'host' | 'from', message: string) => {
+      const need = (
+        field: 'token' | 'key' | 'username' | 'password' | 'host' | 'from',
+        message: string,
+      ) => {
         if (!v[field].trim()) ctx.addIssue({ code: 'custom', path: [field], message });
       };
       if (v.type === 'http_bearer') need('token', 'Enter the token.');
@@ -45,8 +48,14 @@ export function credentialFormSchema(mode: 'create' | 'edit') {
       if (v.type === 'smtp') {
         need('host', 'Enter the SMTP host.');
         const port = Number(v.port);
-        if (!Number.isInteger(port) || port < 1 || port > 65535) ctx.addIssue({ code: 'custom', path: ['port'], message: 'Enter a port between 1 and 65535.' });
-        if (!z.email().safeParse(v.from).success) ctx.addIssue({ code: 'custom', path: ['from'], message: 'Enter the sender address.' });
+        if (!Number.isInteger(port) || port < 1 || port > 65535)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['port'],
+            message: 'Enter a port between 1 and 65535.',
+          });
+        if (!z.email().safeParse(v.from).success)
+          ctx.addIssue({ code: 'custom', path: ['from'], message: 'Enter the sender address.' });
       }
     });
 }
@@ -62,7 +71,14 @@ export function toCredentialData(v: CredentialFormValues): Schemas['CredentialDa
     case 'http_basic':
       return { type: 'http_basic', username: v.username, password: v.password };
     case 'smtp':
-      return { type: 'smtp', host: v.host, port: Number(v.port), secure: v.secure, username: v.username, password: v.password, from: v.from };
+      return {
+        type: 'smtp',
+        host: v.host,
+        port: Number(v.port),
+        secure: v.secure,
+        username: v.username,
+        password: v.password,
+        from: v.from,
+      };
   }
 }
-

@@ -1,8 +1,21 @@
 import type { EdgeChangeset, NodeChangeset, Viewport, XYPosition } from '@xyflow/react';
-import { getNodeDefinition, NODE_REGISTRY, type WorkflowDefinition, type WorkflowPresentation, type WorkflowSettings } from '@flowforge/workflow-schema';
+import {
+  getNodeDefinition,
+  NODE_REGISTRY,
+  type WorkflowDefinition,
+  type WorkflowPresentation,
+  type WorkflowSettings,
+} from '@flowforge/workflow-schema';
 import { createStore } from 'zustand/vanilla';
 import { checkConnection, type ConnectionCheck, type ConnectionLike } from './connection';
-import { defaultConfig, definitionToGraph, graphToDefinition, graphToPresentation, nextEdgeId, nextNodeId } from './graph';
+import {
+  defaultConfig,
+  definitionToGraph,
+  graphToDefinition,
+  graphToPresentation,
+  nextEdgeId,
+  nextNodeId,
+} from './graph';
 import type { EditorEdge, EditorNode, WorkflowNodeData } from './types';
 
 export const HISTORY_LIMIT = 100;
@@ -40,7 +53,11 @@ export interface EditorState {
   dragging: boolean;
   lastCoalesce: { key: string; at: number } | null;
 
-  load: (input: { definition: WorkflowDefinition; presentation?: WorkflowPresentation; revision: number }) => void;
+  load: (input: {
+    definition: WorkflowDefinition;
+    presentation?: WorkflowPresentation;
+    revision: number;
+  }) => void;
   onNodesChange: (changes: NodeChangeset<EditorNode>) => void;
   onEdgesChange: (changes: EdgeChangeset<EditorEdge>) => void;
   connect: (conn: ConnectionLike) => ConnectionCheck;
@@ -79,7 +96,12 @@ export function createEditorStore(now: () => number = () => Date.now()) {
     const pushHistory = (coalesceKey?: string) => {
       const { past, lastCoalesce } = get();
       const t = now();
-      if (coalesceKey && lastCoalesce && lastCoalesce.key === coalesceKey && t - lastCoalesce.at < COALESCE_WINDOW_MS) {
+      if (
+        coalesceKey &&
+        lastCoalesce &&
+        lastCoalesce.key === coalesceKey &&
+        t - lastCoalesce.at < COALESCE_WINDOW_MS
+      ) {
         set({ lastCoalesce: { key: coalesceKey, at: t } });
         return;
       }
@@ -132,7 +154,8 @@ export function createEditorStore(now: () => number = () => Date.now()) {
         const list = changes.toArray();
         const removes = list.some((c) => c.type === 'remove');
         const positions = list.filter((c) => c.type === 'position');
-        const dragStart = positions.some((c) => c.type === 'position' && c.dragging) && !get().dragging;
+        const dragStart =
+          positions.some((c) => c.type === 'position' && c.dragging) && !get().dragging;
         const dragEnd = positions.some((c) => c.type === 'position' && c.dragging === false);
         if (removes || dragStart) pushHistory();
         set((s) => ({
@@ -183,12 +206,21 @@ export function createEditorStore(now: () => number = () => Date.now()) {
         const def = NODE_TYPES_V1.get(type);
         if (!def) return null;
         const { nodes } = get();
-        const id = nextNodeId(type, nodes.map((n) => n.id));
+        const id = nextNodeId(
+          type,
+          nodes.map((n) => n.id),
+        );
         pushHistory();
         set({
           nodes: [
             ...nodes.map((n) => (n.selected ? { ...n, selected: false } : n)),
-            { id, type: 'workflow', position, selected: true, data: { type, typeVersion: def, config: defaultConfig(type) } },
+            {
+              id,
+              type: 'workflow',
+              position,
+              selected: true,
+              data: { type, typeVersion: def, config: defaultConfig(type) },
+            },
           ],
         });
         bump();
@@ -214,18 +246,29 @@ export function createEditorStore(now: () => number = () => Date.now()) {
       renameNode: (id, newId) => {
         const { nodes } = get();
         if (id === newId) return null;
-        if (!NODE_ID.test(newId)) return 'Use lowercase letters, digits and underscores, starting with a letter.';
+        if (!NODE_ID.test(newId))
+          return 'Use lowercase letters, digits and underscores, starting with a letter.';
         if (nodes.some((n) => n.id === newId)) return `Another node already uses "${newId}".`;
         pushHistory();
         // References are plain text inside config values; rewrite `$nodes.<id>.output` occurrences.
         const pattern = new RegExp(`\\$nodes\\.${id}\\.output(?![A-Za-z0-9_])`, 'g');
-        const rewrite = (config: Record<string, unknown>) => JSON.parse(JSON.stringify(config).replace(pattern, `$nodes.${newId}.output`)) as Record<string, unknown>;
+        const rewrite = (config: Record<string, unknown>) =>
+          JSON.parse(JSON.stringify(config).replace(pattern, `$nodes.${newId}.output`)) as Record<
+            string,
+            unknown
+          >;
         set((s) => ({
           nodes: s.nodes.map((n) => {
             const config = rewrite(n.data.config);
-            return n.id === id ? { ...n, id: newId, data: { ...n.data, config } } : { ...n, data: { ...n.data, config } };
+            return n.id === id
+              ? { ...n, id: newId, data: { ...n.data, config } }
+              : { ...n, data: { ...n.data, config } };
           }),
-          edges: s.edges.map((e) => ({ ...e, source: e.source === id ? newId : e.source, target: e.target === id ? newId : e.target })),
+          edges: s.edges.map((e) => ({
+            ...e,
+            source: e.source === id ? newId : e.source,
+            target: e.target === id ? newId : e.target,
+          })),
         }));
         bump();
         return null;
@@ -243,14 +286,26 @@ export function createEditorStore(now: () => number = () => Date.now()) {
 
       selectOnly: (id) =>
         set((s) => ({
-          nodes: s.nodes.map((n) => (n.id === id ? (n.selected ? n : { ...n, selected: true }) : n.selected ? { ...n, selected: false } : n)),
+          nodes: s.nodes.map((n) =>
+            n.id === id
+              ? n.selected
+                ? n
+                : { ...n, selected: true }
+              : n.selected
+                ? { ...n, selected: false }
+                : n,
+          ),
           edges: s.edges.map((e) => (e.selected ? { ...e, selected: false } : e)),
         })),
 
       deleteSelection: () => {
         const { nodes, edges } = get();
-        const removedNodes = new Set(nodes.filter((n) => n.selected && n.deletable !== false).map((n) => n.id));
-        const keptEdges = edges.filter((e) => !e.selected && !removedNodes.has(e.source) && !removedNodes.has(e.target));
+        const removedNodes = new Set(
+          nodes.filter((n) => n.selected && n.deletable !== false).map((n) => n.id),
+        );
+        const keptEdges = edges.filter(
+          (e) => !e.selected && !removedNodes.has(e.source) && !removedNodes.has(e.target),
+        );
         if (removedNodes.size === 0 && keptEdges.length === edges.length) return;
         pushHistory();
         set({ nodes: nodes.filter((n) => !removedNodes.has(n.id)), edges: keptEdges });
@@ -275,18 +330,29 @@ export function createEditorStore(now: () => number = () => Date.now()) {
       paste: () => {
         const { clipboard, nodes, edges } = get();
         if (!clipboard || clipboard.nodes.length === 0) return 0;
-        const hasTrigger = nodes.some((n) => getNodeDefinition(n.data.type, n.data.typeVersion)?.category === 'trigger');
+        const hasTrigger = nodes.some(
+          (n) => getNodeDefinition(n.data.type, n.data.typeVersion)?.category === 'trigger',
+        );
         const offset = PASTE_OFFSET * (clipboard.pasteCount + 1);
         const taken = new Set(nodes.map((n) => n.id));
         const idMap = new Map<string, string>();
         const pasted: EditorNode[] = [];
         for (const n of clipboard.nodes) {
           // A workflow has exactly one trigger; do not paste a second one.
-          if (hasTrigger && getNodeDefinition(n.data.type, n.data.typeVersion)?.category === 'trigger') continue;
+          if (
+            hasTrigger &&
+            getNodeDefinition(n.data.type, n.data.typeVersion)?.category === 'trigger'
+          )
+            continue;
           const id = nextNodeId(n.data.type, taken);
           taken.add(id);
           idMap.set(n.id, id);
-          pasted.push({ ...structuredClone(n), id, selected: true, position: { x: n.position.x + offset, y: n.position.y + offset } });
+          pasted.push({
+            ...structuredClone(n),
+            id,
+            selected: true,
+            position: { x: n.position.x + offset, y: n.position.y + offset },
+          });
         }
         if (pasted.length === 0) return 0;
         const edgeIds = new Set(edges.map((e) => e.id));
@@ -313,7 +379,12 @@ export function createEditorStore(now: () => number = () => Date.now()) {
         const { past, future } = get();
         const prev = past.at(-1);
         if (!prev) return;
-        set({ ...restore(prev), past: past.slice(0, -1), future: [snapshot(), ...future].slice(0, HISTORY_LIMIT), lastCoalesce: null });
+        set({
+          ...restore(prev),
+          past: past.slice(0, -1),
+          future: [snapshot(), ...future].slice(0, HISTORY_LIMIT),
+          lastCoalesce: null,
+        });
         bump();
       },
 
@@ -321,7 +392,12 @@ export function createEditorStore(now: () => number = () => Date.now()) {
         const { past, future } = get();
         const next = future[0];
         if (!next) return;
-        set({ ...restore(next), past: [...past, snapshot()].slice(-HISTORY_LIMIT), future: future.slice(1), lastCoalesce: null });
+        set({
+          ...restore(next),
+          past: [...past, snapshot()].slice(-HISTORY_LIMIT),
+          future: future.slice(1),
+          lastCoalesce: null,
+        });
         bump();
       },
 

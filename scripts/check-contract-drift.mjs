@@ -6,6 +6,7 @@
 //   packages/workflow-schema/src/generated/*      (precompiled JSON Schema validators)
 //   tests/fixtures/workflows/*.json               (from scripts/generate-workflow-fixtures.py)
 //   services/engine/internal/workflow/schemadata  (copy of packages/workflow-schema/schema)
+//   services/engine/internal/persistence/dbq      (sqlc bindings from migrations + queries)
 import { execSync } from 'node:child_process';
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
@@ -15,13 +16,16 @@ const paths = [
   'packages/workflow-schema/src/generated',
   'tests/fixtures/workflows',
   'services/engine/internal/workflow/schemadata',
+  'services/engine/internal/persistence/dbq',
 ];
 
 run('pnpm --filter @flowforge/workflow-schema build');
 run('pnpm --filter @flowforge/contracts generate');
 run('pnpm --filter @flowforge/api-client generate');
 run('python3 scripts/generate-workflow-fixtures.py');
-run('make -C services/engine sync-schema');
+run('cd services/engine && go generate ./internal/workflow');
+// sqlc bindings must match database/migrations + database/queries (runs in the pinned image).
+run('docker run --rm -v "$PWD":/src -w /src/services/engine sqlc/sqlc:1.31.1 generate');
 
 const diff = execSync(`git status --porcelain -- ${paths.join(' ')}`, { encoding: 'utf8' }).trim();
 if (diff) {

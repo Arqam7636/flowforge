@@ -26,7 +26,8 @@ export function useSession() {
     queryKey: qk.me,
     queryFn: ({ signal }) => fetchCurrentUser(signal),
     staleTime: 60_000,
-    retry: (count, err) => !(err instanceof ApiError && err.status < 500 && err.status !== 0) && count < 2,
+    retry: (count, err) =>
+      !(err instanceof ApiError && err.status < 500 && err.status !== 0) && count < 2,
   });
 }
 

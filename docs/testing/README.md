@@ -4,29 +4,29 @@ FlowForge is tested as a pyramid, with extra weight on the execution engine's di
 correctness. Results of actual runs are recorded in
 [`docs/verification/REPORT.md`](../verification/REPORT.md); this page only describes the suites.
 
-| Layer | Tooling | Location | Command |
-| ----- | ------- | -------- | ------- |
-| Contract fixtures (TS ↔ Go) | Vitest, `go test` | `tests/fixtures/**` consumed by both | `make test` |
-| Unit (TS) | Vitest | `packages/*/test`, `apps/api/src/**/*.spec.ts`, `apps/web/src/**/*.test.tsx` | `pnpm test` |
-| Unit (Go) | `go test` (table-driven), fuzzing | `services/engine/internal/**` | `make test-go`, `make test-race` |
-| Integration | Testcontainers (PostgreSQL 18.7, Redis 8.6) | Go: `-tags integration`; API: vitest project `integration` | `make test-integration` |
-| End-to-end | Playwright (Chromium) on the compose stack | `tests/e2e/specs` | `make test-e2e` |
-| Resilience | Bash + Docker fault injection on the compose stack | `tests/resilience` | `make test-resilience` |
-| Performance | k6 (pinned container), Go benchmarks | `tests/load`, `*_test.go` `Benchmark*` | `make benchmark` |
-| Security | integration suites + scanners | API/engine tests, `scripts/security-scan.sh` | `make security-scan` |
+| Layer                       | Tooling                                            | Location                                                                     | Command                          |
+| --------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------- |
+| Contract fixtures (TS ↔ Go) | Vitest, `go test`                                  | `tests/fixtures/**` consumed by both                                         | `make test`                      |
+| Unit (TS)                   | Vitest                                             | `packages/*/test`, `apps/api/src/**/*.spec.ts`, `apps/web/src/**/*.test.tsx` | `pnpm test`                      |
+| Unit (Go)                   | `go test` (table-driven), fuzzing                  | `services/engine/internal/**`                                                | `make test-go`, `make test-race` |
+| Integration                 | Testcontainers (PostgreSQL 18.7, Redis 8.6)        | Go: `-tags integration`; API: vitest project `integration`                   | `make test-integration`          |
+| End-to-end                  | Playwright (Chromium) on the compose stack         | `tests/e2e/specs`                                                            | `make test-e2e`                  |
+| Resilience                  | Bash + Docker fault injection on the compose stack | `tests/resilience`                                                           | `make test-resilience`           |
+| Performance                 | k6 (pinned container), Go benchmarks               | `tests/load`, `*_test.go` `Benchmark*`                                       | `make benchmark`                 |
+| Security                    | integration suites + scanners                      | API/engine tests, `scripts/security-scan.sh`                                 | `make security-scan`             |
 
 ## Principles
 
-* **Real infrastructure for integration**: transactions, `SKIP LOCKED`, triggers, Redis consumer
+- **Real infrastructure for integration**: transactions, `SKIP LOCKED`, triggers, Redis consumer
   groups and `XAUTOCLAIM` are exercised against real PostgreSQL and Redis, never in-memory fakes.
-* **Generated, not hand-picked, authorization tests**: the RBAC suite iterates every route in
+- **Generated, not hand-picked, authorization tests**: the RBAC suite iterates every route in
   `packages/contracts/src/routes.ts` × every role and asserts the permission matrix; the tenant
   isolation suite tries every resource type with identifiers from another workspace.
-* **Golden fixtures** keep TypeScript and Go in agreement (workflow validation, expressions,
+- **Golden fixtures** keep TypeScript and Go in agreement (workflow validation, expressions,
   encryption, webhook signatures).
-* **Deterministic fixtures**: workflows call the local `fixtures` service
+- **Deterministic fixtures**: workflows call the local `fixtures` service
   (`services/engine/cmd/fixtures`), never public third-party APIs.
-* **Do not weaken tests to pass**: a failing test is fixed or the defect is recorded in
+- **Do not weaken tests to pass**: a failing test is fixed or the defect is recorded in
   `PROJECT_STATUS.md`; assertions are not loosened and tests are not skipped silently.
 
 ## Coverage policy

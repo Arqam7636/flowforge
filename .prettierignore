@@ -8,3 +8,14 @@ docs/api/openapi.json
 services/engine
 database
 infrastructure/grafana/dashboards
+# Generated artifacts (formatting them would break the contract drift check)
+tests/fixtures/workflows/*.json
+tests/fixtures/crypto/*.json
+packages/workflow-schema/src/generated
+packages/workflow-schema/schema/timezones.json
+apps/web/dist
+# Test outputs and recorded evidence
+tests/resilience/results
+tests/e2e/test-results
+tests/e2e/playwright-report
+docs/verification/evidence

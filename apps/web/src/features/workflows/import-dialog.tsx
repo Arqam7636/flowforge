@@ -25,18 +25,33 @@ export function parseImport(text: string): ParsedImport {
   } catch {
     return { ok: false, error: 'The file is not valid JSON.' };
   }
-  if (typeof doc !== 'object' || doc === null) return { ok: false, error: 'The file is not a FlowForge export.' };
+  if (typeof doc !== 'object' || doc === null)
+    return { ok: false, error: 'The file is not a FlowForge export.' };
   const d = doc as Record<string, unknown>;
   if (d.format !== 'flowforge.workflow' || d.exportVersion !== 1) {
-    return { ok: false, error: 'This is not a FlowForge workflow export (expected format "flowforge.workflow", exportVersion 1).' };
+    return {
+      ok: false,
+      error:
+        'This is not a FlowForge workflow export (expected format "flowforge.workflow", exportVersion 1).',
+    };
   }
-  if (typeof d.name !== 'string' || !d.name.trim()) return { ok: false, error: 'The export has no workflow name.' };
-  if (typeof d.definition !== 'object' || d.definition === null) return { ok: false, error: 'The export has no definition.' };
+  if (typeof d.name !== 'string' || !d.name.trim())
+    return { ok: false, error: 'The export has no workflow name.' };
+  if (typeof d.definition !== 'object' || d.definition === null)
+    return { ok: false, error: 'The export has no definition.' };
   const result = validateWorkflow(d.definition);
   return { ok: true, document: doc as Schemas['WorkflowExport'], issues: result.errors };
 }
 
-export function ImportDialog({ open, onOpenChange, workspaceId }: { open: boolean; onOpenChange: (o: boolean) => void; workspaceId: string }) {
+export function ImportDialog({
+  open,
+  onOpenChange,
+  workspaceId,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  workspaceId: string;
+}) {
   const fileId = useId();
   const nameId = useId();
   const [parsed, setParsed] = useState<ParsedImport | null>(null);
@@ -45,7 +60,12 @@ export function ImportDialog({ open, onOpenChange, workspaceId }: { open: boolea
   const navigate = useNavigate();
   const importMutation = useMutation({
     mutationFn: (document: Schemas['WorkflowExport']) =>
-      unwrap(api.POST('/workspaces/{workspaceId}/workflows/import', { params: { path: { workspaceId } }, body: { document, ...(name.trim() ? { name: name.trim() } : {}) } })),
+      unwrap(
+        api.POST('/workspaces/{workspaceId}/workflows/import', {
+          params: { path: { workspaceId } },
+          body: { document, ...(name.trim() ? { name: name.trim() } : {}) },
+        }),
+      ),
     onSuccess: (wf) => {
       void qc.invalidateQueries({ queryKey: [...qk.workflows(workspaceId), 'list'] });
       onOpenChange(false);
@@ -66,11 +86,27 @@ export function ImportDialog({ open, onOpenChange, workspaceId }: { open: boolea
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setParsed(null); }}>
-      <DialogContent title="Import workflow" description="Import a JSON file exported from FlowForge. It becomes a new draft; nothing runs." size="md">
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o);
+        if (!o) setParsed(null);
+      }}
+    >
+      <DialogContent
+        title="Import workflow"
+        description="Import a JSON file exported from FlowForge. It becomes a new draft; nothing runs."
+        size="md"
+      >
         <div className="flex flex-col gap-4">
           <Field id={fileId} label="Export file (.json)">
-            <Input id={fileId} type="file" accept="application/json,.json" className="h-auto py-1.5" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <Input
+              id={fileId}
+              type="file"
+              accept="application/json,.json"
+              className="h-auto py-1.5"
+              onChange={(e) => void onFile(e.target.files?.[0])}
+            />
           </Field>
           {parsed && !parsed.ok ? <FormError message={parsed.error} /> : null}
           {parsed?.ok ? (
@@ -80,20 +116,32 @@ export function ImportDialog({ open, onOpenChange, workspaceId }: { open: boolea
                 <div>
                   <p className="font-medium">{parsed.document.name}</p>
                   <p className="text-muted-foreground">
-                    {parsed.document.definition.nodes.length} nodes, {parsed.document.definition.edges.length} connections
+                    {parsed.document.definition.nodes.length} nodes,{' '}
+                    {parsed.document.definition.edges.length} connections
                   </p>
                   {parsed.issues.length > 0 ? (
-                    <p className="mt-1 text-warning">{parsed.issues.length} validation problem(s): it imports as a draft you can fix before publishing.</p>
+                    <p className="mt-1 text-warning">
+                      {parsed.issues.length} validation problem(s): it imports as a draft you can
+                      fix before publishing.
+                    </p>
                   ) : (
                     <p className="mt-1 text-success">Valid definition.</p>
                   )}
                   {parsed.document.requiredCredentials?.length ? (
-                    <p className="mt-1 text-muted-foreground">Select credentials again for: {parsed.document.requiredCredentials.map((c) => c.nodeId).join(', ')}.</p>
+                    <p className="mt-1 text-muted-foreground">
+                      Select credentials again for:{' '}
+                      {parsed.document.requiredCredentials.map((c) => c.nodeId).join(', ')}.
+                    </p>
                   ) : null}
                 </div>
               </div>
               <Field id={nameId} label="Name">
-                <Input id={nameId} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+                <Input
+                  id={nameId}
+                  value={name}
+                  maxLength={120}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </Field>
             </>
           ) : null}
@@ -101,7 +149,11 @@ export function ImportDialog({ open, onOpenChange, workspaceId }: { open: boolea
         </div>
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button variant="primary" disabled={!parsed?.ok || importMutation.isPending} onClick={() => parsed?.ok && importMutation.mutate(parsed.document)}>
+          <Button
+            variant="primary"
+            disabled={!parsed?.ok || importMutation.isPending}
+            onClick={() => parsed?.ok && importMutation.mutate(parsed.document)}
+          >
             Import
           </Button>
         </DialogFooter>

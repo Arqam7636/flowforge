@@ -6,7 +6,19 @@ import { dayBound } from './executions/filters';
 import { parseImport } from './workflows/import-dialog';
 import { formatDuration, formatPercent } from '@/lib/format';
 
-const blank = { name: 'n', type: 'http_bearer' as const, replaceSecret: true, token: '', key: '', username: '', password: '', host: '', port: '587', secure: false, from: '' };
+const blank = {
+  name: 'n',
+  type: 'http_bearer' as const,
+  replaceSecret: true,
+  token: '',
+  key: '',
+  username: '',
+  password: '',
+  host: '',
+  port: '587',
+  secure: false,
+  from: '',
+};
 
 describe('credential form', () => {
   it('requires the secret when creating', () => {
@@ -15,15 +27,44 @@ describe('credential form', () => {
     expect(r.error?.issues[0]?.path).toEqual(['token']);
   });
   it('keeps the stored secret when editing without replacing it', () => {
-    expect(credentialFormSchema('edit').safeParse({ ...blank, replaceSecret: false }).success).toBe(true);
+    expect(credentialFormSchema('edit').safeParse({ ...blank, replaceSecret: false }).success).toBe(
+      true,
+    );
   });
   it('validates SMTP port and sender', () => {
-    const r = credentialFormSchema('create').safeParse({ ...blank, type: 'smtp', host: 'smtp.x', username: 'u', password: 'p', port: '99999', from: 'nope' });
+    const r = credentialFormSchema('create').safeParse({
+      ...blank,
+      type: 'smtp',
+      host: 'smtp.x',
+      username: 'u',
+      password: 'p',
+      port: '99999',
+      from: 'nope',
+    });
     expect(r.error?.issues.map((i) => i.path[0]).sort()).toEqual(['from', 'port']);
   });
   it('maps form values to the write-only payload for the type only', () => {
-    expect(toCredentialData({ ...blank, type: 'http_basic', username: 'a', password: 'b', token: 'leftover' })).toEqual({ type: 'http_basic', username: 'a', password: 'b' });
-    expect(toCredentialData({ ...blank, type: 'smtp', host: 'h', port: '465', secure: true, username: 'u', password: 'p', from: 'a@b.co' })).toMatchObject({ port: 465, secure: true });
+    expect(
+      toCredentialData({
+        ...blank,
+        type: 'http_basic',
+        username: 'a',
+        password: 'b',
+        token: 'leftover',
+      }),
+    ).toEqual({ type: 'http_basic', username: 'a', password: 'b' });
+    expect(
+      toCredentialData({
+        ...blank,
+        type: 'smtp',
+        host: 'h',
+        port: '465',
+        secure: true,
+        username: 'u',
+        password: 'p',
+        from: 'a@b.co',
+      }),
+    ).toMatchObject({ port: 465, secure: true });
   });
 });
 
@@ -38,16 +79,32 @@ describe('safeNext (open-redirect protection)', () => {
 });
 
 describe('parseImport', () => {
-  const doc = { format: 'flowforge.workflow', exportVersion: 1, name: 'X', definition: { schemaVersion: 1, nodes: [{ id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} }], edges: [] } };
+  const doc = {
+    format: 'flowforge.workflow',
+    exportVersion: 1,
+    name: 'X',
+    definition: {
+      schemaVersion: 1,
+      nodes: [{ id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} }],
+      edges: [],
+    },
+  };
   it('accepts a valid export', () => {
     const r = parseImport(JSON.stringify(doc));
     expect(r.ok && r.issues).toEqual([]);
   });
   it('reports validation issues without rejecting the import', () => {
-    const r = parseImport(JSON.stringify({ ...doc, definition: { schemaVersion: 1, nodes: [], edges: [] } }));
+    const r = parseImport(
+      JSON.stringify({ ...doc, definition: { schemaVersion: 1, nodes: [], edges: [] } }),
+    );
     expect(r.ok && r.issues.map((i) => i.code)).toEqual(['MISSING_TRIGGER']);
   });
-  it.each(['not json', '[]', JSON.stringify({ ...doc, format: 'n8n' }), JSON.stringify({ ...doc, name: '' })])('rejects %s', (text) => {
+  it.each([
+    'not json',
+    '[]',
+    JSON.stringify({ ...doc, format: 'n8n' }),
+    JSON.stringify({ ...doc, name: '' }),
+  ])('rejects %s', (text) => {
     expect(parseImport(text).ok).toBe(false);
   });
 });
@@ -68,7 +125,11 @@ describe('formatting helpers', () => {
     expect(dayBound('', false)).toBeUndefined();
   });
   it('describes user agents', () => {
-    expect(describeUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Gecko/20100101 Firefox/130.0')).toBe('Firefox on macOS');
+    expect(
+      describeUserAgent(
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Gecko/20100101 Firefox/130.0',
+      ),
+    ).toBe('Firefox on macOS');
     expect(describeUserAgent(null)).toBe('Unknown device');
   });
 });

@@ -1,5 +1,19 @@
 import { createElement } from 'react';
-import { Braces, CalendarClock, GitBranch, Globe, Hourglass, type LucideIcon, type LucideProps, Mail, Merge, Play, ScrollText, Shapes, Webhook } from 'lucide-react';
+import {
+  Braces,
+  CalendarClock,
+  GitBranch,
+  Globe,
+  Hourglass,
+  type LucideIcon,
+  type LucideProps,
+  Mail,
+  Merge,
+  Play,
+  ScrollText,
+  Shapes,
+  Webhook,
+} from 'lucide-react';
 
 export const NODE_ICONS: Record<string, LucideIcon> = {
   manual_trigger: Play,

@@ -16,7 +16,12 @@ function idOf(schema: z.ZodType): string | undefined {
 /** Inline conversion with an empty metadata registry, so no $defs/$refs are produced. */
 function inline(schema: z.ZodType, io: 'input' | 'output'): JsonSchema {
   const { $defs: _d, ...rest } = strip(
-    z.toJSONSchema(schema, { target: 'draft-2020-12', io, unrepresentable: 'any', metadata: z.registry<{ id?: string }>() }) as JsonSchema,
+    z.toJSONSchema(schema, {
+      target: 'draft-2020-12',
+      io,
+      unrepresentable: 'any',
+      metadata: z.registry<{ id?: string }>(),
+    }) as JsonSchema,
   );
   return rest;
 }
@@ -45,15 +50,27 @@ function parameters(r: RouteContract): JsonSchema[] {
     }
   }
   for (const [name, h] of Object.entries(r.headers ?? {})) {
-    out.push({ name, in: 'header', required: h.required ?? false, description: h.description, schema: { type: 'string' } });
+    out.push({
+      name,
+      in: 'header',
+      required: h.required ?? false,
+      description: h.description,
+      schema: { type: 'string' },
+    });
   }
   return out;
 }
 
 const problem = { 'application/problem+json': { schema: { $ref: uri('ProblemDetails') } } };
 const statusText: Record<number, string> = {
-  400: 'Invalid request', 401: 'Not authenticated', 403: 'Forbidden', 404: 'Not found', 409: 'Conflict',
-  413: 'Payload too large', 422: 'Unprocessable (e.g. workflow validation failed)', 429: 'Rate limited',
+  400: 'Invalid request',
+  401: 'Not authenticated',
+  403: 'Forbidden',
+  404: 'Not found',
+  409: 'Conflict',
+  413: 'Payload too large',
+  422: 'Unprocessable (e.g. workflow validation failed)',
+  429: 'Rate limited',
 };
 
 export function buildOpenApi(version: string): JsonSchema {
@@ -64,15 +81,24 @@ export function buildOpenApi(version: string): JsonSchema {
     const responses: Record<string, unknown> = {};
     for (const [status, schema] of Object.entries(r.responses)) {
       if (r.stream) {
-        responses[status] = { description: 'text/event-stream', content: { 'text/event-stream': { schema: { type: 'string' } } } };
+        responses[status] = {
+          description: 'text/event-stream',
+          content: { 'text/event-stream': { schema: { type: 'string' } } },
+        };
       } else {
         responses[status] = schema
-          ? { description: 'Success', content: { 'application/json': { schema: toSchema(schema, 'output') } } }
+          ? {
+              description: 'Success',
+              content: { 'application/json': { schema: toSchema(schema, 'output') } },
+            }
           : { description: 'Success (no content)' };
       }
     }
     for (const status of [...(r.errors ?? []), ...(r.auth === 'session' ? [401] : [])]) {
-      responses[String(status)] ??= { description: statusText[status] ?? 'Error', content: problem };
+      responses[String(status)] ??= {
+        description: statusText[status] ?? 'Error',
+        content: problem,
+      };
     }
     responses.default = { description: 'Unexpected error', content: problem };
 
@@ -97,7 +123,14 @@ export function buildOpenApi(version: string): JsonSchema {
   }
 
   const gen = (io: 'input' | 'output') =>
-    (z.toJSONSchema(z.globalRegistry, { target: 'draft-2020-12', io, uri, unrepresentable: 'any' }) as { schemas: Record<string, JsonSchema> }).schemas;
+    (
+      z.toJSONSchema(z.globalRegistry, {
+        target: 'draft-2020-12',
+        io,
+        uri,
+        unrepresentable: 'any',
+      }) as { schemas: Record<string, JsonSchema> }
+    ).schemas;
   const inputs = gen('input');
   const outputs = gen('output');
   const schemas: Record<string, JsonSchema> = {};

@@ -19,7 +19,8 @@ export interface NodeTypeDefinition {
   executor: 'orchestrator' | 'worker';
 }
 
-export const NODE_REGISTRY: readonly NodeTypeDefinition[] = registryJson.nodes as NodeTypeDefinition[];
+export const NODE_REGISTRY: readonly NodeTypeDefinition[] =
+  registryJson.nodes as NodeTypeDefinition[];
 
 const byKey = new Map(NODE_REGISTRY.map((d) => [`${d.type}@${d.typeVersion}`, d]));
 const knownTypes = new Set(NODE_REGISTRY.map((d) => d.type));
@@ -28,7 +29,10 @@ export function isKnownNodeType(type: string): boolean {
   return knownTypes.has(type);
 }
 
-export function getNodeDefinition(type: string, typeVersion: number): NodeTypeDefinition | undefined {
+export function getNodeDefinition(
+  type: string,
+  typeVersion: number,
+): NodeTypeDefinition | undefined {
   return byKey.get(`${type}@${typeVersion}`);
 }
 

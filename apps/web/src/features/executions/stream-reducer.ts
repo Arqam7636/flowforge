@@ -69,7 +69,8 @@ function applyEvent(state: StreamState, e: ExecutionEvent): void {
   const nodeState = nodeStateForEvent(e.type);
   if (nodeState && e.nodeId) {
     const prev = state.nodeStates[e.nodeId];
-    if (!prev || prev.seq < e.seq) state.nodeStates[e.nodeId] = { state: nodeState, attempt: e.attempt, seq: e.seq };
+    if (!prev || prev.seq < e.seq)
+      state.nodeStates[e.nodeId] = { state: nodeState, attempt: e.attempt, seq: e.seq };
   }
   const status = executionStatusForEvent(e.type);
   if (status) state.executionStatus = status;
@@ -91,7 +92,11 @@ export function streamReducer(state: StreamState, action: StreamAction): StreamS
     case 'reset':
       return { ...initialStreamState, connection: state.connection, needsSnapshot: true };
     case 'snapshot-loaded':
-      return { ...state, needsSnapshot: false, lastSeq: Math.max(state.lastSeq, action.lastEventSeq) };
+      return {
+        ...state,
+        needsSnapshot: false,
+        lastSeq: Math.max(state.lastSeq, action.lastEventSeq),
+      };
     case 'connection':
       return state.connection === action.status ? state : { ...state, connection: action.status };
   }

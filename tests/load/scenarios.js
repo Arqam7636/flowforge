@@ -8,7 +8,15 @@
 // Results are summarised into tests/load/results/<scenario>-<timestamp>.json by run.sh.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { API, WORKFLOWS, createAndPublish, json, registerSession, runWorkflow, signWebhook } from './lib.js';
+import {
+  API,
+  WORKFLOWS,
+  createAndPublish,
+  json,
+  registerSession,
+  runWorkflow,
+  signWebhook,
+} from './lib.js';
 
 const SCENARIO = __ENV.SCENARIO || 'create';
 const RATE = Number(__ENV.RATE || 25);
@@ -24,7 +32,12 @@ const arrival = (rate) => ({
 });
 
 export const options = {
-  scenarios: { [SCENARIO]: SCENARIO === 'list' ? { executor: 'constant-vus', vus: Number(__ENV.VUS || 20), duration: DURATION } : arrival(RATE) },
+  scenarios: {
+    [SCENARIO]:
+      SCENARIO === 'list'
+        ? { executor: 'constant-vus', vus: Number(__ENV.VUS || 20), duration: DURATION }
+        : arrival(RATE),
+  },
   thresholds: {
     'http_req_failed{expected_response:true}': ['rate<0.01'],
     'http_req_duration{name:create_execution}': ['p(95)<300'],
@@ -38,9 +51,14 @@ export function setup() {
   const s = registerSession(SCENARIO);
   // Raise the per-workspace running-execution limit so the test measures engine throughput rather
   // than the (intentional) default tenant quota of 20 concurrent executions.
-  http.patch(`${API}/workspaces/${s.workspaceId}`, JSON.stringify({ maxConcurrentExecutions: Number(__ENV.WORKSPACE_LIMIT || 500) }), { headers: s.headers });
+  http.patch(
+    `${API}/workspaces/${s.workspaceId}`,
+    JSON.stringify({ maxConcurrentExecutions: Number(__ENV.WORKSPACE_LIMIT || 500) }),
+    { headers: s.headers },
+  );
   const wf = {};
-  for (const [name, def] of Object.entries(WORKFLOWS)) wf[name] = createAndPublish(s, `load ${name}`, def);
+  for (const [name, def] of Object.entries(WORKFLOWS))
+    wf[name] = createAndPublish(s, `load ${name}`, def);
   return { s, wf };
 }
 
@@ -52,7 +70,9 @@ export default function (data) {
 
   switch (SCENARIO) {
     case 'list': {
-      const res = http.get(`${API}/workspaces/${s.workspaceId}/workflows?limit=25`, { tags: { name: 'list_workflows' } });
+      const res = http.get(`${API}/workspaces/${s.workspaceId}/workflows?limit=25`, {
+        tags: { name: 'list_workflows' },
+      });
       check(res, { 'list 200': (r) => r.status === 200 });
       sleep(0.1);
       break;
@@ -69,10 +89,17 @@ export default function (data) {
     case 'webhook': {
       const body = JSON.stringify({ id: `${__VU}-${__ITER}` });
       const hook = wf.webhook.publish.webhook;
-      const res = http.post(hook.url.startsWith('http') ? hook.url : `${API}/hooks/${hook.id}`, body, {
-        headers: { 'Content-Type': 'application/json', 'X-FlowForge-Signature': signWebhook(hook.secret, body) },
-        tags: { name: 'webhook' },
-      });
+      const res = http.post(
+        hook.url.startsWith('http') ? hook.url : `${API}/hooks/${hook.id}`,
+        body,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'X-FlowForge-Signature': signWebhook(hook.secret, body),
+          },
+          tags: { name: 'webhook' },
+        },
+      );
       check(res, { 'webhook 202': (r) => r.status === 202 });
       break;
     }

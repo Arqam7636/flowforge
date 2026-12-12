@@ -1,4 +1,18 @@
-import { ArrowLeft, Check, CloudOff, Download, History, Keyboard, Loader2, MoreHorizontal, Play, Redo2, Save, Undo2, Upload } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  CloudOff,
+  Download,
+  History,
+  Keyboard,
+  Loader2,
+  MoreHorizontal,
+  Play,
+  Redo2,
+  Save,
+  Undo2,
+  Upload,
+} from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
@@ -30,20 +44,49 @@ interface ToolbarProps {
   onShortcuts: () => void;
 }
 
-function SaveIndicator({ status, lastSavedAt, dirty }: { status: SaveStatus; lastSavedAt: string | null; dirty: boolean }) {
+function SaveIndicator({
+  status,
+  lastSavedAt,
+  dirty,
+}: {
+  status: SaveStatus;
+  lastSavedAt: string | null;
+  dirty: boolean;
+}) {
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, []);
   let content: React.ReactNode;
-  if (status === 'saving') content = (<><Loader2 className="size-3.5 animate-spin" aria-hidden /> Saving…</>);
-  else if (status === 'error') content = (<><CloudOff className="size-3.5 text-danger" aria-hidden /> Not saved</>);
-  else if (status === 'conflict') content = (<span className="text-warning">Conflict — choose a version</span>);
+  if (status === 'saving')
+    content = (
+      <>
+        <Loader2 className="size-3.5 animate-spin" aria-hidden /> Saving…
+      </>
+    );
+  else if (status === 'error')
+    content = (
+      <>
+        <CloudOff className="size-3.5 text-danger" aria-hidden /> Not saved
+      </>
+    );
+  else if (status === 'conflict')
+    content = <span className="text-warning">Conflict — choose a version</span>;
   else if (dirty) content = <>Unsaved changes</>;
-  else content = (<><Check className="size-3.5 text-success" aria-hidden /> {lastSavedAt ? `Saved ${formatRelative(lastSavedAt)}` : 'All changes saved'}</>);
+  else
+    content = (
+      <>
+        <Check className="size-3.5 text-success" aria-hidden />{' '}
+        {lastSavedAt ? `Saved ${formatRelative(lastSavedAt)}` : 'All changes saved'}
+      </>
+    );
   return (
-    <span role="status" aria-live="polite" className="hidden items-center gap-1 text-xs text-muted-foreground lg:inline-flex">
+    <span
+      role="status"
+      aria-live="polite"
+      className="hidden items-center gap-1 text-xs text-muted-foreground lg:inline-flex"
+    >
       {content}
     </span>
   );
@@ -82,22 +125,51 @@ export function EditorToolbar(p: ToolbarProps) {
             <label htmlFor={nameId} className="sr-only">
               Workflow name
             </label>
-            <Input id={nameId} autoFocus value={name} maxLength={120} className="h-7 w-64" onChange={(e) => setName(e.target.value)} onBlur={commitName} onKeyDown={(e) => { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') { setName(p.name); setEditing(false); } }} />
+            <Input
+              id={nameId}
+              autoFocus
+              value={name}
+              maxLength={120}
+              className="h-7 w-64"
+              onChange={(e) => setName(e.target.value)}
+              onBlur={commitName}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitName();
+                if (e.key === 'Escape') {
+                  setName(p.name);
+                  setEditing(false);
+                }
+              }}
+            />
           </>
         ) : (
-          <button className="truncate rounded-sm px-1 text-[15px] font-semibold hover:bg-surface-2 disabled:hover:bg-transparent" disabled={!p.canWrite} onClick={() => { setName(p.name); setEditing(true); }} title={p.canWrite ? 'Rename' : undefined}>
+          <button
+            className="truncate rounded-sm px-1 text-[15px] font-semibold hover:bg-surface-2 disabled:hover:bg-transparent"
+            disabled={!p.canWrite}
+            onClick={() => {
+              setName(p.name);
+              setEditing(true);
+            }}
+            title={p.canWrite ? 'Rename' : undefined}
+          >
             {p.name}
           </button>
         )}
         {p.latestVersion ? (
-          <Badge tone={p.hasUnpublishedChanges || dirty ? 'warning' : 'success'} title="Latest published version">
+          <Badge
+            tone={p.hasUnpublishedChanges || dirty ? 'warning' : 'success'}
+            title="Latest published version"
+          >
             v{p.latestVersion}
             {p.hasUnpublishedChanges || dirty ? ' · draft changed' : ' · published'}
           </Badge>
         ) : (
           <Badge tone="neutral">Draft · never published</Badge>
         )}
-        <span className="hidden font-mono text-[11px] text-muted-foreground xl:inline" title="Draft revision on the server">
+        <span
+          className="hidden font-mono text-[11px] text-muted-foreground xl:inline"
+          title="Draft revision on the server"
+        >
           rev {revision}
         </span>
       </div>
@@ -106,12 +178,24 @@ export function EditorToolbar(p: ToolbarProps) {
         {p.canWrite ? (
           <>
             <Tooltip content="Undo (⌘Z)">
-              <Button variant="ghost" size="icon-sm" aria-label="Undo" disabled={!canUndo} onClick={undo}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Undo"
+                disabled={!canUndo}
+                onClick={undo}
+              >
                 <Undo2 />
               </Button>
             </Tooltip>
             <Tooltip content="Redo (⌘⇧Z)">
-              <Button variant="ghost" size="icon-sm" aria-label="Redo" disabled={!canRedo} onClick={redo}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Redo"
+                disabled={!canRedo}
+                onClick={redo}
+              >
                 <Redo2 />
               </Button>
             </Tooltip>

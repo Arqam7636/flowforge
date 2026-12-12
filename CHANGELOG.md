@@ -7,4 +7,5 @@ All notable changes are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+
 - Initial implementation of FlowForge 1.0 (see PROJECT_STATUS.md for verification state).
