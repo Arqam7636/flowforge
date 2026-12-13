@@ -22,9 +22,36 @@ import {
 } from './types.js';
 
 const DEFAULT_WORKFLOW_TIMEOUT_MS = 24 * 60 * 60 * 1000;
-const EMAIL = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
+// Characters never allowed in an address (whitespace is checked separately).
+const EMAIL_FORBIDDEN = new Set(['@', '<', '>', '(', ')', ',', ';', ':', '"']);
 
-const configValidators = compiled as unknown as Record<string, CompiledValidator | undefined>;
+/**
+ * Linear-time email shape check: exactly one "@", a non-empty local part, and a domain containing
+ * a dot with at least one character on each side (identical to the Go validator's rule). Written without a backtracking regex so that
+ * crafted input cannot trigger polynomial-time matching.
+ */
+export function isEmailAddress(value: string): boolean {
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  // Same rule as the original pattern X+\.X+: some dot with at least one character on each side.
+  if (!domain.slice(1, -1).includes('.')) return false;
+  for (const part of [local, domain]) {
+    for (const ch of part) {
+      if (EMAIL_FORBIDDEN.has(ch) || /\s/.test(ch)) return false;
+    }
+  }
+  return true;
+}
+
+// A Map (not a plain object) so a lookup key derived from user input can never reach prototype
+// properties; only own exported validator functions are callable.
+const configValidators = new Map<string, CompiledValidator>(
+  Object.entries(compiled as unknown as Record<string, unknown>).filter(
+    (entry): entry is [string, CompiledValidator] => typeof entry[1] === 'function',
+  ),
+);
 
 function formatAjvErrors(errors: AjvError[] | null | undefined): string {
   if (!errors || errors.length === 0) return 'does not match schema';
@@ -304,7 +331,7 @@ function validateNodeConfig(
   def: WorkflowDefinition,
   add: AddFn,
 ): void {
-  const validator = configValidators[`${node.type}_v${node.typeVersion}`];
+  const validator = configValidators.get(`${node.type}_v${node.typeVersion}`);
   if (!validator) {
     add(
       'UNSUPPORTED_NODE_VERSION',
@@ -411,7 +438,7 @@ function validateNodeConfig(
     }
     case 'email_notification': {
       (c.to as string[]).forEach((addr, i) => {
-        if (!hasTemplate(addr) && !EMAIL.test(addr))
+        if (!hasTemplate(addr) && !isEmailAddress(addr))
           configIssue(`"${addr}" is not a valid email address`, `/to/${i}`);
       });
       break;

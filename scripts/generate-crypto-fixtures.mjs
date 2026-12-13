@@ -21,7 +21,7 @@ const cases = [
   {
     kind: 'webhook-secret',
     aad: 'flowforge.webhook-secret.v1|0193e5d4-0000-7000-8000-000000000001|0193e5d4-0000-7000-8000-0000000000e1|1',
-    plaintext: 'whsec_dGVzdC1vbmx5LXdlYmhvb2stc2VjcmV0LTMyYnl0ZXM',
+    plaintext: 'ffwh_test-only-fixture-secret',
     nonce: 'aaaaaaaaaaaaaaaaaaaaaaaa',
   },
 ];
@@ -38,8 +38,8 @@ const out = {
     return { ...c, plaintextUtf8: pt.toString('utf8'), ciphertextBase64: ct.toString('base64') };
   }),
   webhookSignatures: [
-    { secret: 'whsec_test', timestamp: 1765500000, body: '{"type":"order","id":7}' },
-    { secret: 'whsec_test', timestamp: 1765500000, body: '' },
+    { secret: 'ffwh_test', timestamp: 1765500000, body: '{"type":"order","id":7}' },
+    { secret: 'ffwh_test', timestamp: 1765500000, body: '' },
   ].map((s) => ({
     ...s,
     signature: createHmac('sha256', s.secret).update(`${s.timestamp}.${s.body}`).digest('hex'),

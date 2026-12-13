@@ -7,7 +7,7 @@ POST {PUBLIC_BASE_URL}/api/v1/hooks/{webhookId}
 ```
 
 The publish response (and `POST …/webhooks/{id}/rotate-secret`) returns the signing secret
-`whsec_…` **once**. FlowForge stores it encrypted (AES-256-GCM) and never shows it again; rotate it
+`ffwh_…` **once**. FlowForge stores it encrypted (AES-256-GCM) and never shows it again; rotate it
 if it is lost.
 
 ## Request requirements
@@ -49,7 +49,7 @@ No other request headers (cookies, authorization, signatures) are exposed to wor
 ### bash + openssl
 
 ```bash
-SECRET='whsec_…'
+SECRET='ffwh_…'
 URL='http://localhost:8080/api/v1/hooks/<webhookId>'
 BODY='{"customerId":42,"event":"order.created","tier":"premium"}'
 TS=$(date +%s)
@@ -112,7 +112,7 @@ func main() {
 	body := []byte(`{"customerId":42}`)
 	req, _ := http.NewRequest(http.MethodPost, "http://localhost:8080/api/v1/hooks/<webhookId>", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-FlowForge-Signature", sign("whsec_…", body, time.Now().Unix()))
+	req.Header.Set("X-FlowForge-Signature", sign("ffwh_…", body, time.Now().Unix()))
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		panic(err)

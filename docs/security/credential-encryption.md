@@ -56,4 +56,7 @@ The API verifies against the **raw** body bytes with a constant-time comparison,
 timestamps more than 300 s from server time, and records the delivery key (the sender's
 `Idempotency-Key` header when present, otherwise the `v1` signature) in `webhook_deliveries`
 so a replayed request cannot start a second execution. Secrets have the form
-`whsec_<base64url(32 bytes)>` and are shown once, at creation or rotation.
+`ffwh_<base64url(32 bytes)>` and are shown once, at creation or rotation. The prefix is
+FlowForge-specific on purpose: it does not collide with other vendors' secret formats (for example
+Stripe's `whsec_`), so secret scanners attribute a leaked value correctly. It is informational only:
+the whole string is the HMAC key, so secrets issued with the former `whsec_` prefix keep working.

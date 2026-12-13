@@ -81,6 +81,12 @@ describe('formatting helpers', () => {
   it('slugifies names safely', () => {
     expect(slugify("Ada's Wörkspace!!")).toBe('ada-s-workspace');
     expect(slugify('!!!')).toBe('workspace');
+    // Truncation at 40 chars must not leave a trailing dash; long dash runs stay linear-time.
+    expect(slugify('a'.repeat(39) + ' b')).toBe('a'.repeat(39));
+    expect(slugify('--x--')).toBe('x');
+    const started = performance.now();
+    expect(slugify('-'.repeat(100_000) + 'x')).toBe('x');
+    expect(performance.now() - started).toBeLessThan(200);
     expect(slugify('x'.repeat(80))).toHaveLength(40);
   });
   it('computes durations and user refs', () => {

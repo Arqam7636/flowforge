@@ -102,3 +102,21 @@ func TestFaultInjection(t *testing.T) {
 		t.Fatalf("production accepted fault injection: %v", err)
 	}
 }
+
+// Values that do not fit the target integer width must be rejected, never truncated.
+func TestIntegerSettingsRejectOverflowInsteadOfTruncating(t *testing.T) {
+	cases := map[string]string{
+		"DATABASE_MAX_CONNS": "4294967298", // would wrap to 2 if truncated to int32
+		"WORKER_CONCURRENCY": "9223372036854775808",
+		"ENGINE_SMTP_PORT":   "65536",
+	}
+	for key, value := range cases {
+		t.Run(key, func(t *testing.T) {
+			setBase(t)
+			t.Setenv(key, value)
+			if _, err := Load("worker"); err == nil || !strings.Contains(err.Error(), key) {
+				t.Fatalf("expected %s=%s to be rejected, got %v", key, value, err)
+			}
+		})
+	}
+}

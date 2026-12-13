@@ -7,7 +7,7 @@
 //
 //   node tests/resilience/run.mjs                 # all scenarios
 //   node tests/resilience/run.mjs redis-message-loss duplicate-messages
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
@@ -16,15 +16,37 @@ const API = `${BASE}/api/v1`;
 const FIXTURES = process.env.FIXTURES_HOST_URL ?? 'http://localhost:8085';
 const FIX_INTERNAL = 'http://fixtures:8085';
 
-const sh = (cmd, opts = {}) =>
-  execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
-const dc = (args, env = {}) => sh(`docker compose ${args}`, { env: { ...process.env, ...env } });
-const sql = (q) =>
-  sh(`docker compose exec -T postgres psql -U flowforge -d flowforge -At -v ON_ERROR_STOP=1`, {
-    input: q,
-    stdio: ['pipe', 'pipe', 'pipe'],
+// All commands run without a shell (argument arrays): values read from Redis or the API can never
+// be interpreted as shell syntax.
+const exec = (file, args, opts = {}) =>
+  execFileSync(file, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts }).trim();
+const dc = (args, env = {}) =>
+  exec('docker', ['compose', ...args.split(/\s+/).filter(Boolean)], {
+    env: { ...process.env, ...env },
   });
-const redis = (args) => sh(`docker compose exec -T redis redis-cli ${args}`);
+const sql = (q) =>
+  exec(
+    'docker',
+    [
+      'compose',
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      'flowforge',
+      '-d',
+      'flowforge',
+      '-At',
+      '-v',
+      'ON_ERROR_STOP=1',
+    ],
+    {
+      input: q,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    },
+  );
+const redis = (...args) => exec('docker', ['compose', 'exec', '-T', 'redis', 'redis-cli', ...args]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
@@ -222,7 +244,12 @@ const scenarios = {
       );
       assert(eventCount(events, 'node.succeeded', 'log') === 1, 'exactly one node.succeeded event');
       const restarts = Number(
-        sh(`docker inspect --format '{{.RestartCount}}' $(docker compose ps -q worker | head -1)`),
+        exec('docker', [
+          'inspect',
+          '--format',
+          '{{.RestartCount}}',
+          dc('ps -q worker').split('\n')[0],
+        ]),
       );
       return { workerRestarts: restarts, attempts: logRow.attempts.length };
     } finally {
@@ -298,11 +325,11 @@ const scenarios = {
     for (let i = 0; i < 5; i++) ids.push((await c.run(wf.id)).id);
     await waitFor(
       'nodes dispatched to ff:tasks',
-      async () => Number(redis('XLEN ff:tasks')) > 0,
+      async () => Number(redis('XLEN', 'ff:tasks')) > 0,
       30_000,
     );
-    log(`deleting ff:tasks stream (XLEN=${redis('XLEN ff:tasks')}) while work is pending`);
-    redis('DEL ff:tasks');
+    log(`deleting ff:tasks stream (XLEN=${redis('XLEN', 'ff:tasks')}) while work is pending`);
+    redis('DEL', 'ff:tasks');
     dc('up -d --wait worker');
     const results = await Promise.all(ids.map((id) => c.waitTerminal(id, 120_000)));
     const statuses = results.map((r) => r.status);
@@ -348,13 +375,13 @@ const scenarios = {
     const entry = await waitFor(
       'dispatch message',
       async () => {
-        const out = redis(`--raw XREVRANGE ff:tasks + - COUNT 50`);
+        const out = redis('--raw', 'XREVRANGE', 'ff:tasks', '+', '-', 'COUNT', '50');
         const line = out.split('\n').find((l) => l.includes(ex.id) && l.includes('node.dispatch'));
         return line ?? null;
       },
       30_000,
     );
-    for (let i = 0; i < 5; i++) redis(`XADD ff:tasks '*' m '${entry.replace(/'/g, "'\\''")}'`);
+    for (let i = 0; i < 5; i++) redis('XADD', 'ff:tasks', '*', 'm', entry);
     log('injected 5 duplicate dispatch messages');
     dc('up -d --wait worker');
     const done = await c.waitTerminal(ex.id);

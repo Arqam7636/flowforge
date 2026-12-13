@@ -121,3 +121,33 @@ describe('validateWorkflow limits', () => {
     expect(result.errors.map((e) => e.code).sort()).toEqual(['TOO_MANY_EDGES', 'TOO_MANY_NODES']);
   });
 });
+
+describe('isEmailAddress', () => {
+  // The previous (backtracking) pattern; the new linear implementation must agree with it exactly,
+  // because the Go validator implements the same rule and the golden fixtures require parity.
+  const LEGACY = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]+$/;
+  it('matches the legacy pattern on generated inputs', async () => {
+    const { isEmailAddress } = await import('../src/validate.js');
+    const alphabet = ['a', 'b', '.', '@', ' ', '<', '"', '-', '1'];
+    let seed = 42;
+    const rand = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
+    for (let i = 0; i < 20000; i++) {
+      const len = 1 + Math.floor(rand() * 12);
+      const s = Array.from(
+        { length: len },
+        () => alphabet[Math.floor(rand() * alphabet.length)],
+      ).join('');
+      expect(isEmailAddress(s), JSON.stringify(s)).toBe(LEGACY.test(s));
+    }
+    for (const s of ['a@b.c', 'a@b.c.', 'a@.b.c', 'a@b.', 'a@.b', '@b.c', 'a@@b.c', 'a b@c.d'])
+      expect(isEmailAddress(s), s).toBe(LEGACY.test(s));
+  });
+
+  it('runs in linear time on adversarial input', async () => {
+    const { isEmailAddress } = await import('../src/validate.js');
+    const evil = 'a@' + '.'.repeat(200_000) + '@';
+    const started = performance.now();
+    expect(isEmailAddress(evil)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+});

@@ -179,6 +179,34 @@ func (l *loader) integer(key string, def int64, min, max int64) int64 {
 	return n
 }
 
+// int32Value parses at 32-bit width so the result is an int32 without a narrowing conversion.
+func (l *loader) int32Value(key string, def, min, max int32) int32 {
+	raw := l.str(key, "")
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || int32(n) < min || int32(n) > max {
+		l.errs = append(l.errs, fmt.Errorf("%s must be an integer between %d and %d", key, min, max))
+		return def
+	}
+	return int32(n)
+}
+
+// intValue parses directly into int (strconv.Atoi), avoiding int64 → int narrowing on 32-bit platforms.
+func (l *loader) intValue(key string, def, min, max int) int {
+	raw := l.str(key, "")
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < min || n > max {
+		l.errs = append(l.errs, fmt.Errorf("%s must be an integer between %d and %d", key, min, max))
+		return def
+	}
+	return n
+}
+
 func (l *loader) duration(key string, def, min, max time.Duration) time.Duration {
 	raw := l.str(key, "")
 	if raw == "" {
@@ -226,7 +254,7 @@ func Load(binary string) (*Config, error) {
 	c.OTLPEndpoint = l.str("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 
 	c.DatabaseURL = l.str("DATABASE_URL", "")
-	c.DatabaseMaxConns = int32(l.integer("DATABASE_MAX_CONNS", 10, 2, 500))
+	c.DatabaseMaxConns = l.int32Value("DATABASE_MAX_CONNS", 10, 2, 500)
 	c.RedisURL = l.str("REDIS_URL", "")
 	c.EncryptionKeys = l.str("FLOWFORGE_ENCRYPTION_KEYS", "")
 	c.ActiveEncryptionKeyID = l.str("FLOWFORGE_ACTIVE_ENCRYPTION_KEY_ID", "")
@@ -236,36 +264,36 @@ func Load(binary string) (*Config, error) {
 	c.RedispatchAfter = l.duration("ENGINE_REDISPATCH_AFTER", 10*time.Second, 100*time.Millisecond, time.Hour)
 	c.StallAfter = l.duration("ENGINE_STALL_AFTER", 30*time.Second, 100*time.Millisecond, time.Hour)
 	c.OutboxPollInterval = l.duration("ENGINE_OUTBOX_POLL_INTERVAL", time.Second, 10*time.Millisecond, time.Minute)
-	c.OutboxBatchSize = int32(l.integer("ENGINE_OUTBOX_BATCH_SIZE", 100, 1, 1000))
+	c.OutboxBatchSize = l.int32Value("ENGINE_OUTBOX_BATCH_SIZE", 100, 1, 1000)
 	c.OutboxClaimTimeout = l.duration("ENGINE_OUTBOX_CLAIM_TIMEOUT", 30*time.Second, time.Second, 10*time.Minute)
 	c.SchedulerInterval = l.duration("ENGINE_SCHEDULER_INTERVAL", time.Second, 50*time.Millisecond, time.Minute)
 	c.ScheduleGrace = l.duration("ENGINE_SCHEDULE_GRACE", time.Minute, time.Second, 24*time.Hour)
 	c.GlobalMaxRunning = l.integer("ENGINE_GLOBAL_MAX_RUNNING_EXECUTIONS", 500, 1, 1_000_000)
-	c.MaxParallelNodes = int(l.integer("ENGINE_MAX_PARALLEL_NODES_PER_EXECUTION", 8, 1, 64))
+	c.MaxParallelNodes = l.intValue("ENGINE_MAX_PARALLEL_NODES_PER_EXECUTION", 8, 1, 64)
 	c.MaxQueueWait = l.duration("EXECUTION_MAX_QUEUE_WAIT", time.Hour, time.Second, 7*24*time.Hour)
-	c.RetentionDays = int32(l.integer("ENGINE_RETENTION_DAYS", 30, 1, 3650))
+	c.RetentionDays = l.int32Value("ENGINE_RETENTION_DAYS", 30, 1, 3650)
 	c.Retention = time.Duration(c.RetentionDays) * 24 * time.Hour
 	if hours := l.integer("ENGINE_RETENTION_HOURS", 0, 0, 87600); hours > 0 {
 		c.Retention = time.Duration(hours) * time.Hour
 	}
-	c.AuditRetentionDays = int32(l.integer("AUDIT_RETENTION_DAYS", l.integer("ENGINE_AUDIT_RETENTION_DAYS", 365, 1, 3650), 1, 3650))
+	c.AuditRetentionDays = l.int32Value("AUDIT_RETENTION_DAYS", l.int32Value("ENGINE_AUDIT_RETENTION_DAYS", 365, 1, 3650), 1, 3650)
 	c.RetentionInterval = l.duration("ENGINE_RETENTION_INTERVAL", 10*time.Minute, time.Second, 24*time.Hour)
-	c.OrchestratorConcurrency = int(l.integer("ENGINE_ORCHESTRATOR_CONCURRENCY", 8, 1, 256))
-	c.WorkflowMaxNodes = int(l.integer("WORKFLOW_MAX_NODES", 100, 2, 500))
-	c.WorkflowMaxEdges = int(l.integer("WORKFLOW_MAX_EDGES", 200, 1, 1000))
+	c.OrchestratorConcurrency = l.intValue("ENGINE_ORCHESTRATOR_CONCURRENCY", 8, 1, 256)
+	c.WorkflowMaxNodes = l.intValue("WORKFLOW_MAX_NODES", 100, 2, 500)
+	c.WorkflowMaxEdges = l.intValue("WORKFLOW_MAX_EDGES", 200, 1, 1000)
 	c.StreamRetention = l.duration("ENGINE_STREAM_RETENTION", 24*time.Hour, time.Minute, 30*24*time.Hour)
 	c.MaxDeliveries = l.integer("ENGINE_MAX_DELIVERIES", 10, 1, 1000)
 	c.ClaimIdle = l.duration("ENGINE_CLAIM_IDLE", time.Minute, 100*time.Millisecond, time.Hour)
 	c.StatsInterval = l.duration("ENGINE_STATS_INTERVAL", 15*time.Second, 100*time.Millisecond, 10*time.Minute)
 	c.OutboxPublishedRetention = l.duration("ENGINE_OUTBOX_RETENTION", 24*time.Hour, time.Minute, 30*24*time.Hour)
 	c.WebhookDeliveryRetention = l.duration("ENGINE_WEBHOOK_DELIVERY_RETENTION", 24*time.Hour, 10*time.Minute, 30*24*time.Hour)
-	c.DeadLetterRetentionInDays = int32(l.integer("ENGINE_DEAD_LETTER_RETENTION_DAYS", 30, 1, 3650))
+	c.DeadLetterRetentionInDays = l.int32Value("ENGINE_DEAD_LETTER_RETENTION_DAYS", 30, 1, 3650)
 
-	c.WorkerConcurrency = int(l.integer("WORKER_CONCURRENCY", 16, 1, 1024))
+	c.WorkerConcurrency = l.intValue("WORKER_CONCURRENCY", 16, 1, 1024)
 	c.LeaseDuration = l.duration("ENGINE_LEASE_DURATION", 30*time.Second, time.Second, time.Hour)
 	c.HeartbeatInterval = l.duration("ENGINE_HEARTBEAT_INTERVAL", 10*time.Second, 100*time.Millisecond, 30*time.Minute)
 	c.WorkspaceMaxRunningNodes = l.integer("ENGINE_WORKSPACE_MAX_RUNNING_NODES", 50, 1, 100000)
-	c.MaxOutputBytes = int(l.integer("ENGINE_MAX_OUTPUT_BYTES", 256*1024, 1024, 1024*1024))
+	c.MaxOutputBytes = l.intValue("ENGINE_MAX_OUTPUT_BYTES", 256*1024, 1024, 1024*1024)
 	c.ShutdownGrace = l.duration("ENGINE_SHUTDOWN_GRACE", 25*time.Second, 0, 10*time.Minute)
 
 	if hosts := l.str("ENGINE_HTTP_ALLOWED_HOSTS", ""); hosts != "" {
@@ -283,7 +311,7 @@ func Load(binary string) (*Config, error) {
 	c.HTTPResponseHeaderTimout = l.duration("ENGINE_HTTP_RESPONSE_HEADER_TIMEOUT", 30*time.Second, 100*time.Millisecond, 5*time.Minute)
 
 	c.SMTPHost = l.str("ENGINE_SMTP_HOST", "")
-	c.SMTPPort = int(l.integer("ENGINE_SMTP_PORT", 1025, 1, 65535))
+	c.SMTPPort = l.intValue("ENGINE_SMTP_PORT", 1025, 1, 65535)
 	c.SMTPUsername = l.str("ENGINE_SMTP_USERNAME", "")
 	c.SMTPPassword = l.str("ENGINE_SMTP_PASSWORD", "")
 	c.SMTPFrom = l.str("ENGINE_SMTP_FROM", "FlowForge <no-reply@flowforge.localhost>")

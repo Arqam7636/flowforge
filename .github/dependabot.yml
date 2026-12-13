@@ -19,3 +19,8 @@ updates:
   - package-ecosystem: docker
     directories: [/services/engine, /apps/api, /infrastructure/docker]
     schedule: { interval: weekly }
+    ignore:
+      # Runtime majors (Node, Go, PostgreSQL, ...) are upgraded deliberately across Dockerfiles,
+      # .nvmrc, engines and CI together (ADR-0016), never one image at a time.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
