@@ -9,8 +9,7 @@
 // 4. Restores with scripts/restore.sh.
 // 5. Verifies the marker data is back, the user can sign in, and a new execution succeeds.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -113,8 +112,11 @@ const ex = await c.req(
 const before = await waitTerminal(c, ws, ex.id);
 log(`marker created: workspace ${ws}, execution ${ex.id} ${before.status}`);
 
-const dir = mkdtempSync(join(tmpdir(), 'flowforge-drill-'));
-run('bash', ['scripts/backup.sh', 'compose.yaml', dir]);
+// Backups go to a gitignored directory inside the repository (not $TMPDIR) and are removed after
+// the drill, so no environment-derived path reaches a child process.
+mkdirSync('.drill-backups', { recursive: true });
+const dir = mkdtempSync(join('.drill-backups', 'run-'));
+run('./scripts/backup.sh', ['compose.yaml', dir]);
 const dump = join(
   dir,
   readdirSync(dir).find((f) => f.endsWith('.dump')),
@@ -126,7 +128,7 @@ const gone = sql(`SELECT count(*) FROM workflows WHERE workspace_id = '${require
 if (gone !== '0') throw new Error('simulated data loss failed');
 log('marker workspace deleted (simulated data loss)');
 
-run('bash', ['scripts/restore.sh', dump, 'compose.yaml'], { FLOWFORGE_RESTORE_CONFIRM: 'yes' });
+run('./scripts/restore.sh', [dump, 'compose.yaml'], { FLOWFORGE_RESTORE_CONFIRM: 'yes' });
 log('restore finished');
 // Wait until the proxy and API serve requests again.
 for (let i = 0; i < 60; i++) {
@@ -156,4 +158,5 @@ if (after.status !== 'SUCCEEDED') throw new Error(`post-restore execution ${afte
 log(
   `verified: login OK, workflow v${restoredWf.latestVersion} and execution ${restoredEx.status} restored, new execution ${after.status}`,
 );
+rmSync(dir, { recursive: true, force: true });
 console.log('backup-restore drill: PASSED');

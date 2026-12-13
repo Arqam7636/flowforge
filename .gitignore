@@ -42,3 +42,6 @@ security-reports/
 
 # Personal notes and guides (kept local, never committed)
 personal/
+
+# Temporary backups created by scripts/backup-restore-drill.mjs
+.drill-backups/
