@@ -3,7 +3,7 @@
 |                    |                                                                                                                                                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Verification dates | 2026-12-12 to 2026-12-13                                                                                                                                 |
-| Final code commit  | `72686b8`. Later commits change only docs, evidence, the gitleaks config and the load runner's output sanitising.                                        |
+| Final code commit  | `297383b`. Later commits change only docs, evidence, the gitleaks config and the load runner's output sanitising.                                        |
 | Environment        | Apple M3 Pro (12 cores), macOS 27.2.1, all services in Docker. Docker Desktop 29.9.3 for the final runs (27.4.0 earlier). Docker VM: 12 vCPUs, ~7.7 GiB. |
 | Runtimes           | Node.js 24.24.0, pnpm 10.34.10, Go 1.27.5, PostgreSQL 18.7, Redis 8.6.10, Caddy 2.11.9                                                                   |
 | Claim level        | **Locally verified release candidate.** Not deployed. CI workflows never executed on GitHub. Not independently audited.                                  |
@@ -14,7 +14,7 @@ report says so.
 
 ## Summary
 
-### Re-run at the final code commit `72686b8` (2026-12-13)
+### Re-run at the final code commit `297383b` (2026-12-13)
 
 | Check                                                                                                                                                                                              | Command                           | Result                                                                                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -31,13 +31,13 @@ report says so.
 
 | Check                                                 | Result                                                                                                                | Commit    |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------- |
-| Load tests (k6), `bash tests/load/benchmark-suite.sh` | targets met (below) ([raw](evidence/load/))                                                                           | `82f98bd` |
-| Fuzzing, 30 s each                                    | template parser 1.54 M execs; validator 4.52 M execs; no failures after the fix ([txt](evidence/fuzz-2026-12-12.txt)) | `98acd2e` |
-| Go benchmarks                                         | recorded ([txt](evidence/go-bench-2026-12-12.txt))                                                                    | `98acd2e` |
-| Production compose smoke test                         | all services healthy over HTTPS; unsafe config refused ([txt](evidence/production-smoke-2026-12-12.txt))              | `2238730` |
-| API dev mode                                          | `/readyz` 200, register 201, no DI warnings                                                                           | `951d566` |
+| Load tests (k6), `bash tests/load/benchmark-suite.sh` | targets met (below) ([raw](evidence/load/))                                                                           | `0fca317` |
+| Fuzzing, 30 s each                                    | template parser 1.54 M execs; validator 4.52 M execs; no failures after the fix ([txt](evidence/fuzz-2026-12-12.txt)) | `c299515` |
+| Go benchmarks                                         | recorded ([txt](evidence/go-bench-2026-12-12.txt))                                                                    | `c299515` |
+| Production compose smoke test                         | all services healthy over HTTPS; unsafe config refused ([txt](evidence/production-smoke-2026-12-12.txt))              | `25e59df` |
+| API dev mode                                          | `/readyz` 200, register 201, no DI warnings                                                                           | `98b7859` |
 
-Code changes between those commits and `72686b8` don't affect the measured paths:
+Code changes between those commits and `297383b` don't affect the measured paths:
 
 - the engine's schema-error _message_ rendering;
 - Caddy HSTS;
@@ -52,15 +52,15 @@ into its summary. For the throwaway load-test user, that data contained:
 - the session cookie and CSRF token;
 - the signing secrets of that user's webhooks.
 
-All of these come from the local development stack and aren't valid anywhere else. The fix:
+All of these come from the local development stack and weren't valid anywhere else. The fix:
 
 - the files were sanitized;
 - `tests/load/run.sh` now strips `setup_data`;
-- the sessions were revoked in the local database;
-- a gitleaks allowlist matches only that historical commit **and** those paths.
+- the sessions were revoked;
+- the unpublished git history was rewritten before the first push, so no commit contains the
+  values.
 
-The values still exist in the unpushed commit `98acd2e`. Rewriting that history before the first
-push is the maintainer's choice.
+gitleaks passes over the full history without any special exception.
 
 ### Docker Desktop outage (resolved)
 

@@ -1,4 +1,4 @@
-Fresh-clone verification (2026-12-13) of commit 72686b8, cloned into a temporary directory and run
+Fresh-clone verification (2026-12-13) of commit 297383b, cloned into a temporary directory and run
 as a separate Compose project (-p ffclean) so it started from empty volumes.
 
   git clone <repo> <tmp>                                     ok

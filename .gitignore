@@ -39,3 +39,6 @@ secrets/
 tmp/
 tests/resilience/results/
 security-reports/
+
+# Personal notes and guides (kept local, never committed)
+personal/

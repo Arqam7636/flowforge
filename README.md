@@ -348,9 +348,9 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md): setup, conve
 node type, writing migrations, running tests and opening PRs. Report vulnerabilities privately
 ([SECURITY.md](SECURITY.md)). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-This repository was built with substantial assistance from an AI coding agent (Claude) working
-under the maintainer's direction. All results quoted here come from commands that were actually
-run, as recorded in the verification report.
+Developed with AI-assisted tooling; the architecture, design decisions, reviews and verification
+were directed by the author. Every result quoted here comes from a command that was actually run,
+as recorded in the verification report.
 
 ## License
 

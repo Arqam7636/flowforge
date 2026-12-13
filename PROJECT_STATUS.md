@@ -51,9 +51,6 @@ audited, and CI hasn't run on GitHub.
 - Create the GitHub repository, push, and enable the settings in
   [docs/operations/github-setup.md](docs/operations/github-setup.md).
 - Trademark/name clearance for "FlowForge" (ADR-0015).
-- Optional, before the first push: rewrite commit `98acd2e` to drop the local load-test session and
-  webhook values it contained. They are dev-only, revoked and allowlisted; see REPORT
-  "Evidence hygiene incident".
 
 ## Deferred by design (v1 non-goals or follow-ups)
 
