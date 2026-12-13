@@ -1,5 +1,5 @@
 // Sends a signed FlowForge webhook. Usage:
-//   FLOWFORGE_WEBHOOK_URL=… FLOWFORGE_WEBHOOK_SECRET=whsec_… node sign-webhook.mjs '{"customerId":42}'
+//   FLOWFORGE_WEBHOOK_URL=… FLOWFORGE_WEBHOOK_SECRET=ffwh_… node sign-webhook.mjs '{"customerId":42}'
 import { createHmac, randomUUID } from 'node:crypto';
 
 /** Returns the X-FlowForge-Signature header value for a raw body string. */

@@ -8,23 +8,43 @@
 // 3. Destroys the marker workspace (simulated data loss) and verifies it is gone.
 // 4. Restores with scripts/restore.sh.
 // 5. Verifies the marker data is back, the user can sign in, and a new execution succeeds.
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
-const sh = (cmd, env = {}) =>
-  execSync(cmd, {
+// Commands run without a shell (argument arrays), so paths and values can never be interpreted
+// as shell syntax.
+const run = (file, args, env = {}) =>
+  execFileSync(file, args, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
     env: { ...process.env, ...env },
   }).trim();
+// SQL is passed as one argv element (psql -c), never through a shell; callers only interpolate
+// values validated by requireUuid().
 const sql = (q) =>
-  sh(
-    `docker compose exec -T postgres psql -U flowforge -d flowforge -At -c "${q.replace(/"/g, '\\"')}"`,
-  );
+  run('docker', [
+    'compose',
+    'exec',
+    '-T',
+    'postgres',
+    'psql',
+    '-U',
+    'flowforge',
+    '-d',
+    'flowforge',
+    '-At',
+    '-c',
+    q,
+  ]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function requireUuid(value) {
+  if (!UUID.test(value)) throw new Error(`unexpected id: ${value}`);
+  return value;
+}
 const log = (m) => console.log(`[drill] ${m}`);
 
 class Client {
@@ -94,19 +114,19 @@ const before = await waitTerminal(c, ws, ex.id);
 log(`marker created: workspace ${ws}, execution ${ex.id} ${before.status}`);
 
 const dir = mkdtempSync(join(tmpdir(), 'flowforge-drill-'));
-sh(`bash scripts/backup.sh compose.yaml ${dir}`);
+run('bash', ['scripts/backup.sh', 'compose.yaml', dir]);
 const dump = join(
   dir,
   readdirSync(dir).find((f) => f.endsWith('.dump')),
 );
 log(`backup written: ${dump}`);
 
-sql(`DELETE FROM workspaces WHERE id = '${ws}'`);
-const gone = sql(`SELECT count(*) FROM workflows WHERE workspace_id = '${ws}'`);
+sql(`DELETE FROM workspaces WHERE id = '${requireUuid(ws)}'`);
+const gone = sql(`SELECT count(*) FROM workflows WHERE workspace_id = '${requireUuid(ws)}'`);
 if (gone !== '0') throw new Error('simulated data loss failed');
 log('marker workspace deleted (simulated data loss)');
 
-sh(`bash scripts/restore.sh ${dump} compose.yaml`, { FLOWFORGE_RESTORE_CONFIRM: 'yes' });
+run('bash', ['scripts/restore.sh', dump, 'compose.yaml'], { FLOWFORGE_RESTORE_CONFIRM: 'yes' });
 log('restore finished');
 // Wait until the proxy and API serve requests again.
 for (let i = 0; i < 60; i++) {

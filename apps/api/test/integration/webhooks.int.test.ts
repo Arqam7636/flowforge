@@ -36,7 +36,7 @@ afterAll(() => t.close());
 
 describe('webhook ingress', () => {
   it('returns the secret once at publish and stores it encrypted', async () => {
-    expect(hook.secret).toMatch(/^whsec_[A-Za-z0-9_-]{43}$/);
+    expect(hook.secret).toMatch(/^ffwh_[A-Za-z0-9_-]{43}$/);
     expect(hook.url).toBe(`http://localhost:8080/api/v1/hooks/${hook.id}`);
     const row = await t.db.query('SELECT secret_ciphertext FROM webhook_endpoints WHERE id = $1', [
       hook.id,
@@ -46,7 +46,7 @@ describe('webhook ingress', () => {
       `/api/v1/workspaces/${c.workspaceId}/workflows/${workflowId}/webhook`,
     );
     expect(listed.json().id).toBe(hook.id);
-    expect(listed.body).not.toContain('whsec_');
+    expect(listed.body).not.toContain('ffwh_');
   });
 
   it('accepts a signed delivery and starts a webhook execution with sanitized trigger input', async () => {
@@ -75,7 +75,7 @@ describe('webhook ingress', () => {
     const body = JSON.stringify({ id: 1 });
     const cases: Array<Record<string, string>> = [
       { 'x-flowforge-signature': sign(hook.secret, JSON.stringify({ id: 2 })) },
-      { 'x-flowforge-signature': sign('whsec_wrong', body) },
+      { 'x-flowforge-signature': sign('ffwh_wrong', body) },
       { 'x-flowforge-signature': sign(hook.secret, body, Math.floor(Date.now() / 1000) - 301) },
       { 'x-flowforge-signature': sign(hook.secret, body, Math.floor(Date.now() / 1000) + 301) },
       { 'x-flowforge-signature': 'v1=deadbeef' },

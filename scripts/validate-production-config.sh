@@ -23,9 +23,11 @@ published=$(echo "$rendered" | awk '/^  [a-z-]+:$/{svc=$1} /published:/{print sv
 # 4. Databases are only on the internal network.
 echo "$rendered" | grep -A3 '^  backend:' | grep -q 'internal: true' || fail "backend network must be internal"
 
-# 5. Production mode, no demo seeding, https base URL.
-grep -q 'FLOWFORGE_ENV: production' compose.production.yaml || fail "FLOWFORGE_ENV must be production"
-grep -q 'FLOWFORGE_SEED_DEMO: "false"' compose.production.yaml || fail "demo seeding must be disabled"
-grep -q 'PUBLIC_BASE_URL: https://' compose.production.yaml || fail "PUBLIC_BASE_URL must be https"
+# 5. Production mode, no demo seeding, https base URL. Checked on the RENDERED config (compose
+#    normalises quoting), so formatting changes to the YAML cannot break or bypass the check.
+env_value() { echo "$rendered" | grep -E "^\s+$1:" | awk '{print $2}' | tr -d '"'"'" | sort -u; }
+[ "$(env_value FLOWFORGE_ENV)" = "production" ] || fail "FLOWFORGE_ENV must be production everywhere (found: $(env_value FLOWFORGE_ENV | tr '\n' ' '))"
+[ "$(env_value FLOWFORGE_SEED_DEMO)" = "false" ] || fail "demo seeding must be disabled"
+case "$(env_value PUBLIC_BASE_URL)" in https://*) ;; *) fail "PUBLIC_BASE_URL must be https";; esac
 
 echo "production-config: OK"

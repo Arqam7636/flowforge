@@ -7,7 +7,7 @@ import { KEYRING } from '../common/keyring.provider.js';
 import { DatabaseService, type Executor } from '../db/database.service.js';
 import { webhookEndpoints } from '../db/schema.js';
 
-export const newWebhookSecret = (): string => `whsec_${randomBytes(32).toString('base64url')}`;
+export const newWebhookSecret = (): string => `ffwh_${randomBytes(32).toString('base64url')}`;
 
 /**
  * Webhook signing secrets are stored encrypted (they must be recoverable to verify HMACs) and are

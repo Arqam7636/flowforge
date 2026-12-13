@@ -28,24 +28,24 @@
     {
       "kind": "webhook-secret",
       "aad": "flowforge.webhook-secret.v1|0193e5d4-0000-7000-8000-000000000001|0193e5d4-0000-7000-8000-0000000000e1|1",
-      "plaintext": "whsec_dGVzdC1vbmx5LXdlYmhvb2stc2VjcmV0LTMyYnl0ZXM",
+      "plaintext": "ffwh_test-only-fixture-secret",
       "nonce": "aaaaaaaaaaaaaaaaaaaaaaaa",
-      "plaintextUtf8": "whsec_dGVzdC1vbmx5LXdlYmhvb2stc2VjcmV0LTMyYnl0ZXM",
-      "ciphertextBase64": "ka8i3a3+0vJ/RNZiQ9jF8h6ruV8T2F989ITl0SCDLH7BG9HT10CXEm0OZGfe5aWfk1gzOQZ9mT64JZweH4uIPJ8="
+      "plaintextUtf8": "ffwh_test-only-fixture-secret",
+      "ciphertextBase64": "gKEm0JHV08ZdE91PHteK+Q/mgXIF0Sti+ZH1hifg+y8Lzg3TMbSHOE0U2ZkU"
     }
   ],
   "webhookSignatures": [
     {
-      "secret": "whsec_test",
+      "secret": "ffwh_test",
       "timestamp": 1765500000,
       "body": "{\"type\":\"order\",\"id\":7}",
-      "signature": "68ffc8b373d2f27ce0805bddd375f3b3e296c1e6c9efaa7a61d85e799adcbccc"
+      "signature": "8ac02dbdf61ae9c90103bd8e927d72d9c48a7e23cbeaf03573b39a663a1ce711"
     },
     {
-      "secret": "whsec_test",
+      "secret": "ffwh_test",
       "timestamp": 1765500000,
       "body": "",
-      "signature": "46e903faf15db8a4728e92995de3430a9403b9b0765198d0ba449f14efb7222b"
+      "signature": "45c43b43febcd139b6d588298d75de220ebc89c6a8f659308f86ffbaadda65a7"
     }
   ]
 }

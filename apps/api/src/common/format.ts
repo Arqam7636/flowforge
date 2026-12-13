@@ -17,9 +17,15 @@ export function slugify(name: string): string {
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/g, '');
-  return base || 'workspace';
+    .replace(/[^a-z0-9]+/g, '-');
+  return trimDashes(trimDashes(base).slice(0, 40)) || 'workspace';
+}
+
+/** Removes leading/trailing dashes in linear time (avoids a backtracking `-+$` regex). */
+function trimDashes(s: string): string {
+  let start = 0;
+  let end = s.length;
+  while (start < end && s[start] === '-') start++;
+  while (end > start && s[end - 1] === '-') end--;
+  return s.slice(start, end);
 }
