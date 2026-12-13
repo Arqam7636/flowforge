@@ -1,0 +1,28 @@
+Observability end-to-end check (2026-12-13), `make up-observability` (OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318)
+
+Prometheus targets (GET /api/v1/targets on 127.0.0.1:9095):
+  api            http://api:9464/metrics             up
+  orchestrator   http://orchestrator:9090/metrics    up
+  worker         http://<worker ip>:9091/metrics      up   (DNS service discovery)
+  otel-collector http://otel-collector:8888/metrics   up
+
+Queries after running 5 "Parallel API aggregation" executions (all SUCCEEDED):
+  sum by (status_class) (flowforge_api_http_requests_total)  -> 2xx: 12
+  sum by (status) (flowforge_executions_finished_total)      -> SUCCEEDED: 5
+  sum by (node_type) (flowforge_node_attempts_total)         -> http_request 15, merge 5, transform 5
+  sum(flowforge_outbox_published_total)                      -> 55
+  sum(flowforge_worker_slots) -> 16 ; max(flowforge_outbox_backlog) -> 0
+
+Traces (collector debug exporter at verbosity=detailed via a temporary override, 1 minute window,
+5 more executions):
+  spans received per service (distinct traces): orchestrator 102, worker 40, api 14
+  traces containing both orchestrator and worker spans (context propagated through the outbox and
+  Redis Streams): 45
+  API traces referenced by orchestrator span links (async boundary modelled as a link, per
+  docs/deep-dives/08): 5 of 5 execution-creating requests
+
+Grafana (127.0.0.1:3001): all 6 provisioned dashboards present (ff-api, ff-engine, ff-workers,
+ff-queues, ff-retries, ff-resources); datasource proxy query sum(flowforge_executions_finished_total) -> 10.
+
+Not checked: dashboards rendered visually in a browser; alert rules firing (no alert condition was
+induced).

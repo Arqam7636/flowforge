@@ -28,6 +28,9 @@ audited, and CI hasn't run on GitHub.
 | Web app: dashboard, workflows, visual editor, executions, credentials, schedules, webhooks, settings, account                                               | Playwright 15/15; real screenshots in `docs/images`                                                    |
 | Dev compose, production compose, Caddy (CSP, HSTS), health checks                                                                                           | `make up`; production smoke test over HTTPS; `validate-production-config.sh`                           |
 | Unsafe production configuration rejected                                                                                                                    | production smoke test (dev secrets, dev key, fault injection all refused)                              |
+| Observability: 4/4 Prometheus targets, metrics from all services, 6 Grafana dashboards, traces across api/orchestrator/worker                               | `make up-observability` + queries (`docs/verification/evidence/observability-2026-12-13.txt`)          |
+| Fresh clone → bootstrap → up → seed → example → verify                                                                                                      | `docs/verification/evidence/fresh-clone-2026-12-13.txt`                                                |
+| All Docker-based suites at the final code commit                                                                                                            | REPORT "Re-run at the final code commit"                                                               |
 | Backup and restore                                                                                                                                          | `make backup-restore-drill` passed                                                                     |
 | Security scanning                                                                                                                                           | `make security-scan`: all pass after remediation                                                       |
 | Performance                                                                                                                                                 | k6 suite + Go benchmarks; targets met ([performance.md](docs/testing/performance.md))                  |
@@ -35,28 +38,22 @@ audited, and CI hasn't run on GitHub.
 
 ## Implemented but not independently verified
 
-| Area                                                                                                  | Why                                                                                                               |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| GitHub Actions `ci`, `security` (incl. CodeQL), `release` (GHCR push, SBOM, provenance)               | require a GitHub repository; never executed                                                                       |
-| Observability: metrics endpoints, Prometheus scraping, 6 dashboards, 7 alert rules, OTel trace export | `promtool` validated config and rules; Prometheus/Grafana/collector **never ran** (blocked by the Docker failure) |
-| Fresh-clone bring-up (`git clone` → `make bootstrap` → `make up`)                                     | only the working tree was brought up; blocked by the Docker failure                                               |
-| Docker-based suites at the final commit                                                               | last runs at earlier commits; see REPORT "Freshness"                                                              |
-| Real SMTP delivery and ACME certificates                                                              | only Mailpit and Caddy's internal CA were used                                                                    |
-| External managed PostgreSQL/Redis over TLS                                                            | documented configuration; not tested                                                                              |
-| Demo mode end to end on a public host                                                                 | API and engine restrictions covered by integration tests; not deployed                                            |
-| Credential key rotation CLI against really rotated keys                                               | rotation logic unit-tested only                                                                                   |
+| Area                                                                                    | Why                                                                    |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| GitHub Actions `ci`, `security` (incl. CodeQL), `release` (GHCR push, SBOM, provenance) | require a GitHub repository; never executed                            |
+| Real SMTP delivery and ACME certificates                                                | only Mailpit and Caddy's internal CA were used                         |
+| External managed PostgreSQL/Redis over TLS                                              | documented configuration; not tested                                   |
+| Demo mode end to end on a public host                                                   | API and engine restrictions covered by integration tests; not deployed |
+| Credential key rotation CLI against really rotated keys                                 | rotation logic unit-tested only                                        |
 
 ## Blocked (needs the repository owner)
-
-- **Docker Desktop is down.** The host disk filled up, the VM filesystem went read-only, and a
-  restart didn't recover it. Fix it from Docker Desktop → Troubleshoot → Restart; if that fails,
-  check disk space and Docker's own recovery options, noting that "reset" deletes images and
-  volumes. Then run the remaining checks: the observability profile, a fresh clone, and
-  `make verify test-integration test-e2e test-resilience` at HEAD.
 
 - Create the GitHub repository, push, and enable the settings in
   [docs/operations/github-setup.md](docs/operations/github-setup.md).
 - Trademark/name clearance for "FlowForge" (ADR-0015).
+- Optional, before the first push: rewrite commit `98acd2e` to drop the local load-test session and
+  webhook values it contained. They are dev-only, revoked and allowlisted; see REPORT
+  "Evidence hygiene incident".
 
 ## Deferred by design (v1 non-goals or follow-ups)
 

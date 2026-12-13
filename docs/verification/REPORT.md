@@ -1,12 +1,12 @@
 # Verification report
 
-|                    |                                                                                                                         |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| Verification dates | 2026-12-12 to 2026-12-13                                                                                                |
-| Final commit       | `c3b915a`. Each result below names the commit it ran at; see "Freshness"                                                |
-| Environment        | Apple M3 Pro (12 cores), macOS 27.2.1, Docker Desktop 27.4.0 (VM: 12 vCPUs, 7.65 GiB), all services in Docker           |
-| Runtimes           | Node.js 24.24.0, pnpm 10.34.10, Go 1.27.5, PostgreSQL 18.7, Redis 8.6.10, Caddy 2.11.9                                  |
-| Claim level        | **Locally verified release candidate.** Not deployed. CI workflows never executed on GitHub. Not independently audited. |
+|                    |                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verification dates | 2026-12-12 to 2026-12-13                                                                                                                                 |
+| Final code commit  | `72686b8`. Later commits change only docs, evidence, the gitleaks config and the load runner's output sanitising.                                        |
+| Environment        | Apple M3 Pro (12 cores), macOS 27.2.1, all services in Docker. Docker Desktop 29.9.3 for the final runs (27.4.0 earlier). Docker VM: 12 vCPUs, ~7.7 GiB. |
+| Runtimes           | Node.js 24.24.0, pnpm 10.34.10, Go 1.27.5, PostgreSQL 18.7, Redis 8.6.10, Caddy 2.11.9                                                                   |
+| Claim level        | **Locally verified release candidate.** Not deployed. CI workflows never executed on GitHub. Not independently audited.                                  |
 
 Each result below was produced by actually running the command shown, on this machine.
 Machine-readable outputs are in [`evidence/`](evidence/). Where something wasn't executed, the
@@ -14,63 +14,73 @@ report says so.
 
 ## Summary
 
-| Check                                                                                                   | Command                                                   | Result                                                                                                                | Commit                                                                 |
-| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Format, ESLint, typecheck (all packages incl. e2e), TS unit tests, `go vet`, `go test -race`, doc links | parts of `make verify` that need no Docker                | **pass**: 108 + 7 + 44 + 74 TS tests; 7 Go packages race-clean                                                        | `c3b915a`                                                              |
-| Full core gate incl. golangci-lint and contract drift (sqlc, OpenAPI, client, validators, fixtures)     | `make verify`                                             | **exit 0**                                                                                                            | `b353775`                                                              |
-| golangci-lint after the validator rewrite                                                               | `golangci-lint run ./...` (v2.16.0 image)                 | **0 issues**                                                                                                          | `98acd2e`                                                              |
-| Engine integration (Testcontainers PostgreSQL 18.7 + Redis 8.6.10, `-race`)                             | `go test -tags integration -race ./...`                   | **pass** (31 integration test functions)                                                                              | `b353775`; `internal/itest` re-run after the `x/net` bump at `82f98bd` |
-| API integration (Testcontainers)                                                                        | `pnpm --filter @flowforge/api exec vitest run --coverage` | **373 / 373 passed** (13 files)                                                                                       | `b353775`                                                              |
-| End-to-end (Playwright, Chromium, compose stack)                                                        | `pnpm --filter @flowforge/e2e test`                       | **15 / 15** in three full runs. JSON evidence was **not** saved (a copy step failed silently).                        | `60ff941` (×2), `82f98bd` (×1, patched images)                         |
-| Resilience / fault injection                                                                            | `make test-resilience`                                    | **13 / 13 scenarios** ([json](evidence/resilience-2026-12-12.json))                                                   | `731a10a`                                                              |
-| Fuzzing (30 s each)                                                                                     | `go test -fuzz`                                           | template parser 1.54 M execs; validator 4.52 M execs; no failures after the fix ([txt](evidence/fuzz-2026-12-12.txt)) | `98acd2e`                                                              |
-| Security scans                                                                                          | `make security-scan`                                      | pnpm audit 0 · govulncheck 0 · gitleaks 0 · Trivy 0 fixable HIGH/CRITICAL, after remediation                          | `82f98bd`                                                              |
-| Load tests (k6)                                                                                         | `bash tests/load/benchmark-suite.sh`                      | targets met (below) ([raw](evidence/load/))                                                                           | `82f98bd`                                                              |
-| Go benchmarks                                                                                           | `go test -bench`                                          | recorded ([txt](evidence/go-bench-2026-12-12.txt))                                                                    | `98acd2e`                                                              |
-| Backup/restore drill                                                                                    | `make backup-restore-drill`                               | **passed** ([txt](evidence/backup-restore-drill-2026-12-12.txt))                                                      | `2238730`                                                              |
-| Production compose smoke test                                                                           | `compose.production.yaml` with generated secrets          | **all services healthy over HTTPS; unsafe config refused** ([txt](evidence/production-smoke-2026-12-12.txt))          | `2238730`                                                              |
-| API dev mode (`make dev` API part)                                                                      | `pnpm --filter @flowforge/api dev`                        | `/readyz` 200, register 201, no DI metadata warnings (after replacing tsx)                                            | `951d566`                                                              |
-| Production config static check                                                                          | `scripts/validate-production-config.sh`                   | OK                                                                                                                    | `b353775`                                                              |
-| Stack bring-up                                                                                          | `make up && make seed`                                    | all services healthy on first start (working tree, **not** a fresh clone)                                             | `731a10a`                                                              |
+### Re-run at the final code commit `72686b8` (2026-12-13)
 
-### Freshness
+| Check                                                                                                                                                                                              | Command                           | Result                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Full core gate: Prettier, ESLint, golangci-lint, typecheck (incl. e2e), all TS + Go unit tests, `go vet`, `go test -race`, contract drift (sqlc, OpenAPI, client, validators, fixtures), doc links | `make verify`                     | **exit 0**                                                                                                                                                                                                                           |
+| **Fresh clone**: `git clone` → `make bootstrap` → `make up` (empty volumes) → `make seed` → run an example → `make verify`                                                                         | see evidence                      | **all passed; tree clean afterwards (no drift)** ([txt](evidence/fresh-clone-2026-12-13.txt))                                                                                                                                        |
+| Engine + API integration (Testcontainers PostgreSQL 18.7 + Redis 8.6.10)                                                                                                                           | `make test-integration`           | **pass**: all engine packages incl. `internal/itest`; API integration project 329/329 (373 with the 44 unit tests)                                                                                                                   |
+| End-to-end (Playwright, Chromium, compose stack)                                                                                                                                                   | `make test-e2e`                   | **15 / 15**, 0 unexpected, 0 flaky ([json](evidence/e2e-2026-12-13.json))                                                                                                                                                            |
+| Resilience / fault injection                                                                                                                                                                       | `make test-resilience`            | **13 / 13 scenarios** ([json](evidence/resilience-2026-12-13.json))                                                                                                                                                                  |
+| Observability end to end                                                                                                                                                                           | `make up-observability` + queries | 4/4 Prometheus targets up; metrics from api, orchestrator, worker; 6 Grafana dashboards provisioned; traces from all three services, with API requests linked from orchestrator spans ([txt](evidence/observability-2026-12-13.txt)) |
+| Security scans                                                                                                                                                                                     | `make security-scan`              | pnpm audit 0 · govulncheck 0 · gitleaks 0 · Trivy 0 fixable HIGH/CRITICAL ([govulncheck](evidence/govulncheck-2026-12-13.txt))                                                                                                       |
+| Backup/restore drill                                                                                                                                                                               | `make backup-restore-drill`       | **passed** ([txt](evidence/backup-restore-drill-2026-12-13.txt))                                                                                                                                                                     |
 
-Code that changed after the Docker-based suites last ran:
+### Earlier runs (not repeated at the final commit)
 
-- the engine's JSON-Schema error rendering (`98acd2e`; Go unit, race and fuzz tests re-ran);
-- Caddy HSTS and the `web` health check (`2238730`, `43d4b4e`);
-- the API dev script (`951d566`).
+| Check                                                 | Result                                                                                                                | Commit    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------- |
+| Load tests (k6), `bash tests/load/benchmark-suite.sh` | targets met (below) ([raw](evidence/load/))                                                                           | `82f98bd` |
+| Fuzzing, 30 s each                                    | template parser 1.54 M execs; validator 4.52 M execs; no failures after the fix ([txt](evidence/fuzz-2026-12-12.txt)) | `98acd2e` |
+| Go benchmarks                                         | recorded ([txt](evidence/go-bench-2026-12-12.txt))                                                                    | `98acd2e` |
+| Production compose smoke test                         | all services healthy over HTTPS; unsafe config refused ([txt](evidence/production-smoke-2026-12-12.txt))              | `2238730` |
+| API dev mode                                          | `/readyz` 200, register 201, no DI warnings                                                                           | `951d566` |
 
-Engine/API integration, e2e and resilience suites were **not** re-run at the final commit. They
-were about to run when Docker Desktop failed (see below). None of those changes alter execution
-semantics, but this is not verified.
+Code changes between those commits and `72686b8` don't affect the measured paths:
 
-### Not executed because Docker Desktop failed
+- the engine's schema-error _message_ rendering;
+- Caddy HSTS;
+- the web health check;
+- the API dev script.
 
-At the end of the session the host disk filled to 1.1 GiB free. The Docker VM's ext4 filesystem
-hit I/O errors and remounted read-only, and Docker Desktop did not recover after a restart. The Go
-build cache was then cleaned with the maintainer's approval, leaving 39 GiB free. Blocked by
-that failure:
+### Evidence hygiene incident (fixed)
 
-- the observability end-to-end check: Prometheus targets up, one query per job, traces sharing ids
-  across api/orchestrator/worker in the collector;
-- a **fresh-clone** bring-up (`git clone` → `make bootstrap` → `make up` → `make seed` → run an
-  example → `make verify`);
-- re-running the Docker-based suites at `c3b915a`, and saving e2e JSON evidence.
+The final security scan's gitleaks run flagged the committed k6 summaries: k6 writes `setup()` data
+into its summary. For the throwaway load-test user, that data contained:
+
+- the session cookie and CSRF token;
+- the signing secrets of that user's webhooks.
+
+All of these come from the local development stack and aren't valid anywhere else. The fix:
+
+- the files were sanitized;
+- `tests/load/run.sh` now strips `setup_data`;
+- the sessions were revoked in the local database;
+- a gitleaks allowlist matches only that historical commit **and** those paths.
+
+The values still exist in the unpushed commit `98acd2e`. Rewriting that history before the first
+push is the maintainer's choice.
+
+### Docker Desktop outage (resolved)
+
+During the session the host disk filled (1.1 GiB free). The Docker VM's filesystem remounted
+read-only, and Docker Desktop had to be restarted and updated by the maintainer. The Go build cache
+was cleaned with the maintainer's approval. Every check in the first table ran after recovery.
 
 ## Test counts
 
-| Suite                                                                                                                                                                                                | Tests                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `packages/workflow-schema` (golden workflow + expression fixtures, units)                                                                                                                            | 108                                                                           |
-| `packages/contracts`                                                                                                                                                                                 | 7                                                                             |
-| `apps/api` unit                                                                                                                                                                                      | 44                                                                            |
-| `apps/api` integration, including the 44 unit tests (generated RBAC matrix 184 cases, tenant isolation, auth, CSRF, rate limits, webhooks, SSE, credentials, idempotency, concurrency, schema drift) | 373                                                                           |
-| `apps/web` unit                                                                                                                                                                                      | 74                                                                            |
-| Go unit packages (`config`, `credentials`, `expr`, `nodes`, `httpclient`, `observability`, `workflow`)                                                                                               | all pass with `-race`; includes the TS↔Go golden fixtures and crypto fixtures |
-| Go integration (`internal/itest`)                                                                                                                                                                    | 31 test functions                                                             |
-| Playwright                                                                                                                                                                                           | 15 journeys                                                                   |
-| Resilience                                                                                                                                                                                           | 13 scenarios                                                                  |
+| Suite                                                                                                                                                                          | Tests                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `packages/workflow-schema` (golden workflow + expression fixtures, units)                                                                                                      | 108                                                                           |
+| `packages/contracts`                                                                                                                                                           | 7                                                                             |
+| `apps/api` unit                                                                                                                                                                | 44                                                                            |
+| `apps/api` unit + integration (generated RBAC matrix 184 cases, tenant isolation, auth, CSRF, rate limits, webhooks, SSE, credentials, idempotency, concurrency, schema drift) | 373                                                                           |
+| `apps/web` unit                                                                                                                                                                | 74                                                                            |
+| Go unit packages (`config`, `credentials`, `expr`, `nodes`, `httpclient`, `observability`, `workflow`)                                                                         | all pass with `-race`; includes the TS↔Go golden fixtures and crypto fixtures |
+| Go integration (`internal/itest`)                                                                                                                                              | 31 test functions                                                             |
+| Playwright                                                                                                                                                                     | 15 journeys                                                                   |
+| Resilience                                                                                                                                                                     | 13 scenarios                                                                  |
 
 ## Coverage (measured)
 
@@ -148,9 +158,9 @@ Full method and analysis: [`docs/testing/performance.md`](../testing/performance
 - Upgrade from a previous schema version: no earlier release exists. The migration up/down/up
   round trip is covered by an engine integration test.
 - Accessibility audit (axe or screen reader); the narrow-screen editor layout.
-- OpenTelemetry export to a real collector, and the Grafana dashboards rendering data. Configs
-  validated with `promtool` (rules) and `caddy validate`; the dashboards were generated but not
-  viewed.
+- Grafana dashboards viewed in a browser, and alert rules actually firing (no alert condition was
+  induced). Trace export was observed only through the collector's debug exporter, not a tracing
+  backend.
 
 ## Remaining limitations and release blockers
 

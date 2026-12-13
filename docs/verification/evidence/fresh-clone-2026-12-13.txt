@@ -1,0 +1,16 @@
+Fresh-clone verification (2026-12-13) of commit 72686b8, cloned into a temporary directory and run
+as a separate Compose project (-p ffclean) so it started from empty volumes.
+
+  git clone <repo> <tmp>                                     ok
+  make bootstrap                                             exit 0
+  make up COMPOSE="docker compose -p ffclean"               exit 0; postgres, redis, mailpit,
+                                                             migrate (completed), fixtures,
+                                                             orchestrator, worker, api, web healthy
+  make seed COMPOSE="docker compose -p ffclean"             exit 0; 4 users, 5 workflows imported
+                                                             and published, 3 executions started
+  5 runs of "Parallel API aggregation" via the public API    5/5 SUCCEEDED
+  make verify                                                exit 0 ("verify: all core checks passed")
+  git status after make verify (contract regeneration)       clean (no drift)
+
+Note: Docker's build cache from earlier sessions was available, so image builds were warm; npm and
+Go dependencies came from the local pnpm store and module cache.

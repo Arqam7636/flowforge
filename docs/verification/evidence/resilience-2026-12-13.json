@@ -1,0 +1,138 @@
+{
+  "finishedAt": "2026-12-13T10:23:33.023Z",
+  "baseUrl": "http://localhost:8080",
+  "results": [
+    {
+      "name": "worker-killed-mid-node",
+      "passed": true,
+      "durationMs": 15096,
+      "details": {
+        "attempts": [
+          "ABANDONED",
+          "SUCCEEDED"
+        ]
+      }
+    },
+    {
+      "name": "worker-crash-after-commit-before-ack",
+      "passed": true,
+      "durationMs": 16806,
+      "details": {
+        "workerRestarts": 1,
+        "attempts": 1
+      }
+    },
+    {
+      "name": "orchestrator-stopped-mid-execution",
+      "passed": true,
+      "durationMs": 13129,
+      "details": {
+        "statusWhileDown": "RUNNING"
+      }
+    },
+    {
+      "name": "relay-crash-after-publish",
+      "passed": true,
+      "durationMs": 21468,
+      "details": {
+        "events": 8
+      }
+    },
+    {
+      "name": "redis-outage",
+      "passed": true,
+      "durationMs": 12176,
+      "details": {
+        "statuses": [
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED"
+        ]
+      }
+    },
+    {
+      "name": "redis-message-loss",
+      "passed": true,
+      "durationMs": 8695,
+      "details": {
+        "statuses": [
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED"
+        ],
+        "recoveryEvents": 5
+      }
+    },
+    {
+      "name": "postgres-outage",
+      "passed": true,
+      "durationMs": 15382,
+      "details": {
+        "statuses": [
+          "SUCCEEDED",
+          "SUCCEEDED",
+          "SUCCEEDED"
+        ]
+      }
+    },
+    {
+      "name": "duplicate-messages",
+      "passed": true,
+      "durationMs": 9152,
+      "details": {
+        "attempts": 1
+      }
+    },
+    {
+      "name": "stale-worker-fenced",
+      "passed": true,
+      "durationMs": 34744,
+      "details": {
+        "attempts": [
+          "ABANDONED",
+          "SUCCEEDED"
+        ]
+      }
+    },
+    {
+      "name": "restart-during-delay",
+      "passed": true,
+      "durationMs": 8417,
+      "details": {
+        "delayObservedMs": 8199
+      }
+    },
+    {
+      "name": "restart-during-retry-wait",
+      "passed": true,
+      "durationMs": 6438,
+      "details": {
+        "attempts": [
+          "FAILED:retryable",
+          "SUCCEEDED:-"
+        ]
+      }
+    },
+    {
+      "name": "ambiguous-side-effect",
+      "passed": true,
+      "durationMs": 7365,
+      "details": {
+        "nodeState": "OUTCOME_UNKNOWN",
+        "externalCalls": 1
+      }
+    },
+    {
+      "name": "scheduler-dedupe-with-restarts",
+      "passed": true,
+      "durationMs": 161929,
+      "details": {
+        "occurrences": 3
+      }
+    }
+  ]
+}

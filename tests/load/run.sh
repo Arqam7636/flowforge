@@ -33,6 +33,9 @@ for sc in "${SCENARIOS[@]}"; do
     "$K6_IMAGE" run --quiet --summary-export "/out/$sc-$ts.json" /scripts/scenarios.js
   code=$?
   set -e
+  # k6 includes setup() data in the summary, which holds the load user's session cookie, CSRF
+  # token and webhook secrets. Strip it so results can be shared or committed safely.
+  python3 -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d.pop('setup_data',None); json.dump(d,open(p,'w'),indent=2)" "$OUT/$sc-$ts.json" 2>/dev/null || true
   load_end=$(psql "SELECT now()")
   # Wait (up to 5 min) for every execution created during the run to reach a terminal state.
   for _ in $(seq 1 300); do

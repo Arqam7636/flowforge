@@ -1,0 +1,6 @@
+[drill] marker created: workspace 01a26ef0-77b5-7cb6-9701-cd5c3c0f1c6e, execution 01a26ef0-77fe-70d4-9631-a212aafaa3ae SUCCEEDED
+[drill] backup written: $TMPDIR/flowforge-drill-XXXXXX/flowforge-20261213T102623Z.dump
+[drill] marker workspace deleted (simulated data loss)
+[drill] restore finished
+[drill] verified: login OK, workflow v1 and execution SUCCEEDED restored, new execution SUCCEEDED
+backup-restore drill: PASSED

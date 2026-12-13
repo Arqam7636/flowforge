@@ -1,9 +1,9 @@
-# Gitleaks configuration. Extends the default rules; the allowlist covers only PUBLISHED
-# development/test values that are intentionally in the repository and rejected in production.
+# Gitleaks configuration. Extends the default rules. Every allowlist entry below covers only
+# PUBLISHED development/test values or sanitized history, with the reason next to it.
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Published development and test fixtures"
 paths = [
   '''tests/fixtures/crypto/aes-gcm\.json''',
@@ -19,3 +19,13 @@ regexes = [
   # Canary value the API tests assert never appears in responses or logs (not a real key).
   '''sk_live_CANARY_7f3a9c1e5b''',
 ]
+
+# Commit 98acd2e111d17046ae9cfca2f01db0d822e647ad committed k6 summaries whose setup_data contained the throwaway load-test user's
+# session cookie/CSRF token and webhook secrets from a local development stack (not valid
+# anywhere else; the sessions were revoked). The files were sanitized in a later commit and
+# tests/load/run.sh now strips setup_data. Both the commit AND the path must match.
+[[allowlists]]
+description = "Sanitized local load-test evidence in one historical commit"
+condition = "AND"
+commits = ["98acd2e111d17046ae9cfca2f01db0d822e647ad"]
+paths = ['''docs/verification/evidence/load/.*\.json''']
