@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Builds the SPA and serves it with Caddy (which also reverse-proxies /api). Build context: repo root.
-FROM node:24.24.0-alpine3.24 AS build
+FROM node:26.15.0-alpine3.24 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 RUN corepack enable
 WORKDIR /repo
