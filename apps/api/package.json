@@ -57,7 +57,7 @@
     "@swc/core": "1.16.30",
     "@testcontainers/postgresql": "12.2.2",
     "@testcontainers/redis": "12.2.2",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "5.1.2",
