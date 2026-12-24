@@ -7,6 +7,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @types/node tracks the Node.js runtime major (.nvmrc, engines, Dockerfiles, CI); a newer
+      # major would type-check APIs that do not exist at runtime. Bumped with the runtime (ADR-0016).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: gomod
     directory: /services/engine
     schedule: { interval: weekly }

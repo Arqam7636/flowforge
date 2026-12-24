@@ -45,13 +45,23 @@ export function isEmailAddress(value: string): boolean {
   return true;
 }
 
-// A Map (not a plain object) so a lookup key derived from user input can never reach prototype
-// properties; only own exported validator functions are callable.
-const configValidators = new Map<string, CompiledValidator>(
+// The node type and version come from the (untrusted) workflow document. The validator is found by
+// comparing names against this fixed list of the module's own exported functions, never by indexing
+// a container with a key built from that input, so the callee can only ever be one of these
+// functions (a Map lookup was still reported by CodeQL as js/unvalidated-dynamic-method-call).
+const configValidators: ReadonlyArray<readonly [string, CompiledValidator]> = Object.freeze(
   Object.entries(compiled as unknown as Record<string, unknown>).filter(
     (entry): entry is [string, CompiledValidator] => typeof entry[1] === 'function',
   ),
 );
+
+function findConfigValidator(nodeType: string, typeVersion: number): CompiledValidator | undefined {
+  const wanted = `${nodeType}_v${typeVersion}`;
+  for (const [name, validator] of configValidators) {
+    if (name === wanted) return validator;
+  }
+  return undefined;
+}
 
 function formatAjvErrors(errors: AjvError[] | null | undefined): string {
   if (!errors || errors.length === 0) return 'does not match schema';
@@ -331,8 +341,8 @@ function validateNodeConfig(
   def: WorkflowDefinition,
   add: AddFn,
 ): void {
-  const validator = configValidators.get(`${node.type}_v${node.typeVersion}`);
-  if (!validator) {
+  const validator = findConfigValidator(node.type, node.typeVersion);
+  if (typeof validator !== 'function') {
     add(
       'UNSUPPORTED_NODE_VERSION',
       `No configuration schema for ${node.type} v${node.typeVersion}.`,
