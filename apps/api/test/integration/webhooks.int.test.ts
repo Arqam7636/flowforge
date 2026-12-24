@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SIGNATURE_TOLERANCE_SECONDS } from '../../src/webhooks/webhook-ingress.controller.js';
 import {
   Client,
   publishedWorkflow,
@@ -73,11 +74,16 @@ describe('webhook ingress', () => {
 
   it('rejects tampered bodies, wrong secrets, stale timestamps and malformed headers identically', async () => {
     const body = JSON.stringify({ id: 1 });
+    // Stale/future timestamps sit well outside the tolerance. With a 1-second margin the "future"
+    // case was flaky: the server's whole-second clock can tick between signing and delivery, which
+    // leaves the timestamp exactly at the (inclusive) tolerance boundary, so it was accepted.
+    const outside = SIGNATURE_TOLERANCE_SECONDS + 60;
+    const now = Math.floor(Date.now() / 1000);
     const cases: Array<Record<string, string>> = [
       { 'x-flowforge-signature': sign(hook.secret, JSON.stringify({ id: 2 })) },
       { 'x-flowforge-signature': sign('ffwh_wrong', body) },
-      { 'x-flowforge-signature': sign(hook.secret, body, Math.floor(Date.now() / 1000) - 301) },
-      { 'x-flowforge-signature': sign(hook.secret, body, Math.floor(Date.now() / 1000) + 301) },
+      { 'x-flowforge-signature': sign(hook.secret, body, now - outside) },
+      { 'x-flowforge-signature': sign(hook.secret, body, now + outside) },
       { 'x-flowforge-signature': 'v1=deadbeef' },
       {},
     ];
