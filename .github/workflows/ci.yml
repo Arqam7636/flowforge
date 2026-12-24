@@ -1,11 +1,11 @@
-# Pull request and main-branch validation. Runs untrusted PR code WITHOUT secrets and with a
-# read-only token. Third-party actions are pinned to full commit SHAs (tag in trailing comment).
+# Pull request, main- and develop-branch validation. Runs untrusted PR code WITHOUT secrets and with
+# a read-only token. Third-party actions are pinned to full commit SHAs (tag in trailing comment).
 name: ci
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 
 permissions:
   contents: read

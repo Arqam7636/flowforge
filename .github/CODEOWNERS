@@ -1,0 +1,4 @@
+# Code owners are requested for review automatically, and with the "Require review from Code
+# Owners" branch rule their approval is required before a pull request into main or develop can
+# merge. Keep this file in sync on both branches: GitHub reads it from the pull request's base.
+* @Arqam7636
