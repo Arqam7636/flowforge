@@ -151,3 +151,37 @@ describe('isEmailAddress', () => {
     expect(performance.now() - started).toBeLessThan(200);
   });
 });
+
+describe('validateWorkflow node config lookup', () => {
+  const build = (type: string, typeVersion: unknown) => ({
+    schemaVersion: 1,
+    nodes: [
+      { id: 'trigger', type: 'manual_trigger', typeVersion: 1, config: {} },
+      { id: 'n', type, typeVersion, config: { message: 'x' } },
+    ],
+    edges: [{ id: 'e', source: 'trigger', target: 'n', sourceHandle: 'out', targetHandle: 'in' }],
+  });
+
+  // Type names that would resolve to prototype members on a plain object must be rejected, never
+  // treated as a known node type (defence in depth for the validator lookup).
+  it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'workflow'])(
+    'rejects prototype-named node type %s',
+    (type) => {
+      const result = validateWorkflow(build(type, 1));
+      expect(result.valid).toBe(false);
+      // Rejected either by the document schema or by the registry check, never as valid config.
+      const codes = result.errors.map((e) => e.code);
+      expect(codes.some((c) => c === 'SCHEMA_VIOLATION' || c === 'UNKNOWN_NODE_TYPE')).toBe(true);
+    },
+  );
+
+  it('rejects an unsupported version of a known node type', () => {
+    const result = validateWorkflow(build('log', 999));
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('UNSUPPORTED_NODE_VERSION');
+  });
+
+  it('still validates a supported node config', () => {
+    expect(validateWorkflow(build('log', 1)).errors).toEqual([]);
+  });
+});
