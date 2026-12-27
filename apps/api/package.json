@@ -26,9 +26,9 @@
     "@fastify/rate-limit": "11.3.1",
     "@flowforge/contracts": "workspace:*",
     "@flowforge/workflow-schema": "workspace:*",
-    "@nestjs/common": "12.7.4",
-    "@nestjs/core": "12.7.4",
-    "@nestjs/platform-fastify": "12.7.4",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-fastify": "12.7.6",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.303.0",
     "@opentelemetry/instrumentation": "0.303.0",
@@ -53,7 +53,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@nestjs/testing": "12.7.4",
+    "@nestjs/testing": "12.7.6",
     "@swc/core": "1.16.32",
     "@testcontainers/postgresql": "12.2.3",
     "@testcontainers/redis": "12.2.3",
